@@ -6,9 +6,9 @@ No install, no account, no server: just open `index.html` in a browser.
 
 ## What it tracks
 
-- **Hero profile**: name, class (homebrew classes like Blood Hunter included), portrait, and an at-a-glance summary
+- **Hero profile**: name, class (homebrew classes like Blood Hunter included), portrait, a full backstory in its own writing window, and an at-a-glance summary
 - **Quests & goals**: main goals, sidequests and objectives, with pinning for the important ones
-- **Idea box**: loose thoughts and things to follow up on ("Ask about the runes")
+- **Idea box**: loose thoughts and things to follow up on, tagged as something to say, a direction to take, an item to look for, a spell to prepare or a character build idea
 - **NPCs & characters**: who you've met, party members, romantic interests, searchable
 - **Factions**: what they want, who you know there, favours owed
 - **Locations**: who's there, what happened, what's still unexplored, searchable
@@ -20,6 +20,7 @@ No install, no account, no server: just open `index.html` in a browser.
 1. Download `index.html` (or clone this repo).
 2. Double-click it to open it in your browser.
 3. Start filling things in. It saves automatically as you go.
+4. New here? Click **How to use** at the top for a tour of every section.
 
 ## Saving and backups
 

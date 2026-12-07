@@ -788,6 +788,51 @@ input[type="date"].input { min-height: 38px; }
 .dialog-message { margin: 0; color: var(--text-muted); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 
+/* Large dialogs: backstory editor + how-to-use guide */
+.dialog--wide { width: min(880px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+.dialog--wide[open] { display: flex; flex-direction: column; }
+.dialog-shell { display: flex; flex-direction: column; min-height: 0; max-height: calc(100vh - 48px); }
+.dialog-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 20px 24px 14px; border-bottom: 1px solid var(--line);
+}
+.dialog-head .dialog-title { margin: 0; }
+.dialog-sub { margin: 4px 0 0; font-size: 13px; color: var(--text-faint); }
+.dialog-body { padding: 18px 24px; overflow-y: auto; min-height: 0; }
+.dialog-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 24px 16px; border-top: 1px solid var(--line);
+}
+.dialog-foot-note { font-size: 13px; color: var(--text-faint); }
+
+/* Backstory */
+.backstory-btn { width: 100%; justify-content: space-between; }
+.backstory-btn-label { display: inline-flex; align-items: center; gap: 7px; }
+.backstory-btn-meta { font-size: 12px; font-weight: 400; color: var(--text-faint); }
+#backstory-text {
+  min-height: 0; height: min(62vh, 640px); resize: none;
+  font-family: var(--font-display); font-size: 17px; line-height: 1.7; padding: 16px 18px;
+}
+
+/* Guide */
+.guide .guide-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+.guide-toc a {
+  display: inline-block; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-size: 13px; color: var(--text-muted); text-decoration: none;
+}
+.guide-toc a:hover { color: var(--text); border-color: var(--amber-dim); }
+.guide section { padding: 4px 0 18px; scroll-margin-top: 8px; }
+.guide section + section { border-top: 1px solid var(--line); padding-top: 18px; }
+.guide h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--amber); }
+.guide p { margin: 0 0 10px; color: var(--text-muted); line-height: 1.6; }
+.guide ul { margin: 0 0 10px; padding-left: 20px; color: var(--text-muted); line-height: 1.6; }
+.guide li { margin-bottom: 5px; }
+.guide strong { color: var(--text); font-weight: 600; }
+.guide .guide-tip {
+  padding: 10px 12px; border-left: 3px solid var(--amber-dim); border-radius: 4px;
+  background: rgba(227, 166, 62, .07);
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -860,6 +905,8 @@ input[type="date"].input { min-height: 38px; }
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6l-.9 5.2 3.4 3.3v1.6H6.5V12l3.4-3.3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 13.6v6.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V3.5M5 4h12.5l-2.8 4.2 2.8 4.3H5"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.2 5 7.6 4.5 4 4.5v14c3.6 0 6.2.5 8 2 1.8-1.5 4.4-2 8-2v-14c-3.6 0-6.2.5-8 2zM12 6.5v14"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 16.8v.1"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </svg>
 
@@ -870,6 +917,9 @@ input[type="date"].input { min-height: 38px; }
   </div>
   <div class="topbar-actions">
     <span id="save-status" class="save-status" role="status" aria-live="polite">Autosave on</span>
+    <button type="button" class="btn btn-quiet" id="guide-btn">
+      <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>How to use
+    </button>
     <button type="button" class="btn btn-quiet" id="export-btn">
       <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export backup
     </button>
@@ -927,6 +977,11 @@ input[type="date"].input { min-height: 38px; }
             </button>
           </div>
         </fieldset>
+
+        <button type="button" class="btn btn-ghost backstory-btn" id="backstory-btn" aria-haspopup="dialog">
+          <span class="backstory-btn-label"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Backstory</span>
+          <span class="backstory-btn-meta" id="backstory-meta">Not written yet</span>
+        </button>
 
         <section class="glance" aria-labelledby="glance-title">
           <h3 id="glance-title">At a glance</h3>
@@ -1017,7 +1072,7 @@ input[type="date"].input { min-height: 38px; }
           <option value="say">Something to say</option>
           <option value="plan">Direction to take</option>
           <option value="find">Item to look for</option>
-          <option value="prepare">Prepare spell</option>
+          <option value="prep">Prepare spell</option>
           <option value="build">Character build</option>
           <option value="other">Other</option>
         </select>
@@ -1028,7 +1083,7 @@ input[type="date"].input { min-height: 38px; }
       <p class="form-error" id="idea-form-error" hidden>Write an idea first.</p>
 
       <div class="empty" id="idea-empty" hidden style="margin-top:16px">
-        <p>No ideas yet. Jot down things to say, directions to take or items to look for next session.</p>
+        <p>No ideas yet. Jot down things to say, directions to take, items to look for, spells to prepare or plans for your character build.</p>
       </div>
 
       <div id="idea-board" hidden>
@@ -1169,6 +1224,164 @@ input[type="date"].input { min-height: 38px; }
       <button type="submit" value="confirm" class="btn btn-primary" id="confirm-ok">Delete</button>
     </div>
   </form>
+</dialog>
+
+<!-- Backstory dialog -->
+<dialog class="dialog dialog--wide" id="backstory-dialog" aria-labelledby="backstory-title">
+  <div class="dialog-shell">
+    <div class="dialog-head">
+      <div>
+        <h2 class="dialog-title" id="backstory-title">Backstory</h2>
+        <p class="dialog-sub">Where they come from, who they left behind, what drives them. Saves as you type.</p>
+      </div>
+      <button type="button" class="icon-btn dialog-close" aria-label="Close" title="Close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <label class="visually-hidden" for="backstory-text">Backstory</label>
+      <textarea id="backstory-text" class="input" placeholder="Born in a fishing village on the Sword Coast…"></textarea>
+    </div>
+    <div class="dialog-foot">
+      <span class="dialog-foot-note" id="backstory-count">0 words</span>
+      <button type="button" class="btn btn-primary dialog-close">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- How-to-use guide -->
+<dialog class="dialog dialog--wide" id="guide-dialog" aria-labelledby="guide-title">
+  <div class="dialog-shell">
+    <div class="dialog-head">
+      <div>
+        <h2 class="dialog-title" id="guide-title">How to use PEG Companion</h2>
+        <p class="dialog-sub">A tour of every section and what it can do.</p>
+      </div>
+      <button type="button" class="icon-btn dialog-close" aria-label="Close" title="Close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body guide">
+      <ul class="guide-toc" aria-label="Jump to a section">
+        <li><a href="#g-basics">The basics</a></li>
+        <li><a href="#g-hero">Hero profile</a></li>
+        <li><a href="#g-quests">Quests &amp; goals</a></li>
+        <li><a href="#g-ideas">Idea box</a></li>
+        <li><a href="#g-npcs">NPCs &amp; characters</a></li>
+        <li><a href="#g-factions">Factions</a></li>
+        <li><a href="#g-sessions">Session log</a></li>
+        <li><a href="#g-locations">Locations</a></li>
+        <li><a href="#g-map">Campaign map</a></li>
+        <li><a href="#g-backups">Saving &amp; backups</a></li>
+      </ul>
+
+      <section id="g-basics">
+        <h3>The basics</h3>
+        <p>PEG Companion is your personal notebook for a D&amp;D campaign. Everything lives on this one page, and there's nothing to install and no account to make.</p>
+        <ul>
+          <li><strong>It saves by itself.</strong> Every change is saved in this browser as you type. The dot next to <strong>Autosave on</strong> at the top shows when it's saving.</li>
+          <li><strong>Click to edit.</strong> Names, notes and text fields are all directly editable. There's no separate edit mode.</li>
+          <li><strong>Deleting asks first.</strong> Deleting a character, faction, location or session always asks you to confirm, because it can't be undone. Deleted quests, ideas and removed portraits can be brought back with the <strong>Undo</strong> button that pops up at the bottom.</li>
+        </ul>
+      </section>
+
+      <section id="g-hero">
+        <h3>Hero profile</h3>
+        <p>The top-left panel is your own character.</p>
+        <ul>
+          <li><strong>Portrait:</strong> click the frame to pick an image, or drag one onto it. The × in the corner removes it. Images are shrunk automatically to save space.</li>
+          <li><strong>Name and level:</strong> type your character's name and overall level (1–20).</li>
+          <li><strong>Class:</strong> choose a class from the list. Pick the homebrew option to type your own, like Blood Hunter. Use <strong>Add a multiclass</strong> to add more classes, each with its own level. The app warns you if the class levels don't add up to your total level.</li>
+          <li><strong>Backstory:</strong> click the <strong>Backstory</strong> button to open a big writing window for your full backstory. It's only shown in that window, so it won't clutter the page. The button shows how many words you've written.</li>
+          <li><strong>At a glance:</strong> a summary that fills in by itself. It shows your open quests, how many sessions you've logged, how long ago the last one was, and how many NPCs and factions are allied, neutral or hostile.</li>
+        </ul>
+      </section>
+
+      <section id="g-quests">
+        <h3>Quests &amp; goals</h3>
+        <ul>
+          <li>Type an objective, choose <strong>Main goal</strong> or <strong>Sidequest</strong>, and click <strong>Add quest</strong> (or press Enter).</li>
+          <li>Tick the checkbox when it's done. Turn on <strong>Hide completed</strong> to keep the list short.</li>
+          <li>Double-click a quest, or use the pencil, to edit its text or type. Press Esc to cancel an edit.</li>
+          <li>Use the trash icon to delete. You'll get a moment to <strong>Undo</strong>.</li>
+        </ul>
+      </section>
+
+      <section id="g-ideas">
+        <h3>Idea box</h3>
+        <p>Your scratchpad for next session. Each idea gets a type, shown as a small tag:</p>
+        <ul>
+          <li><strong>Something to say</strong>: a question to ask or a line you want to use.</li>
+          <li><strong>Direction to take</strong>: a plan or a place to go.</li>
+          <li><strong>Item to look for</strong>: gear, loot or a clue to find.</li>
+          <li><strong>Prepare spell</strong>: spells to have ready for what's coming.</li>
+          <li><strong>Character build</strong>: feats, ASIs, multiclass plans and other level-up ideas.</li>
+          <li><strong>Other</strong>: anything else.</li>
+        </ul>
+        <p>Tick an idea once you've <strong>used</strong> it, and turn on <strong>Hide used</strong> to tuck those away. Editing and deleting work the same as quests.</p>
+      </section>
+
+      <section id="g-npcs">
+        <h3>NPCs &amp; characters</h3>
+        <ul>
+          <li>Click <strong>Add character</strong> for a new card. Give them a name, a portrait (click or drag an image) and notes.</li>
+          <li><strong>Relationship slider:</strong> drag it from −100 to +100 to record how they feel about you. The label changes with it, from <em>Nemesis</em> and <em>Enemy</em> through <em>Neutral</em> up to <em>Loyal</em> and <em>Devoted</em>. The card colour follows it.</li>
+          <li><strong>Shield icon:</strong> marks them as a party member. <strong>Heart icon:</strong> marks a romantic interest.</li>
+          <li><strong>Search</strong> filters cards by name and notes. <strong>Condense</strong> shows only the first 6, with a <strong>Show all</strong> link for the rest.</li>
+        </ul>
+      </section>
+
+      <section id="g-factions">
+        <h3>Factions</h3>
+        <p>Works like the character cards, but for groups: guilds, the city watch, cults, noble houses. Click <strong>Add faction</strong>, name it, set the relationship slider and write notes on what they want, who you know there and any favours owed.</p>
+      </section>
+
+      <section id="g-sessions">
+        <h3>Session log</h3>
+        <ul>
+          <li>Give the session a title, check the date (it defaults to today) and click <strong>Add session</strong>.</li>
+          <li>Click a session to open or fold it, then write what happened: who you met, loot found and loose threads.</li>
+          <li>The newest session is always at the top. <strong>Collapse all</strong> folds everything shut.</li>
+          <li>The <em>Last session</em> line in your hero profile counts the days since the most recent one.</li>
+        </ul>
+      </section>
+
+      <section id="g-locations">
+        <h3>Locations</h3>
+        <ul>
+          <li>Click <strong>Add location</strong> for towns, dungeons and landmarks, and keep notes on who's there and what's still unexplored.</li>
+          <li>Click a location's header to fold or unfold its notes.</li>
+          <li>The <strong>pin</strong> icon keeps important places at the top of the list.</li>
+          <li><strong>Search</strong> and <strong>Condense</strong> work the same as for characters.</li>
+        </ul>
+      </section>
+
+      <section id="g-map">
+        <h3>Campaign map</h3>
+        <ul>
+          <li>An interactive map of Faerûn by LoreMaps. Click <strong>Click to use the map</strong> to start panning and zooming. This stops the page from jumping around while you scroll past it.</li>
+          <li>The expand icon shows it <strong>full screen</strong>, and the arrow icon opens it in a new tab.</li>
+          <li><strong>Hide map</strong> folds it away if you don't need it. The map needs an internet connection.</li>
+        </ul>
+      </section>
+
+      <section id="g-backups">
+        <h3>Saving &amp; backups</h3>
+        <p>Your campaign is stored in <strong>this browser on this computer</strong>. Another browser, another computer or clearing your browser data won't have it.</p>
+        <ul>
+          <li><strong>Export backup</strong> downloads your whole campaign as one <code>.json</code> file, named after your hero and the date.</li>
+          <li><strong>Import backup</strong> loads such a file. It <em>replaces</em> everything currently on the page, so export first if you want to keep what's there.</li>
+          <li><strong>Clear data</strong> wipes the page clean after asking you to confirm.</li>
+          <li>The note at the bottom right shows how much storage you're using. Portraits take the most space, and it turns amber when you're getting close to the limit.</li>
+        </ul>
+        <p class="guide-tip"><strong>Tip:</strong> export a backup after every session. It's the only copy that survives a browser reset, and it's how you move your campaign to another computer.</p>
+      </section>
+    </div>
+    <div class="dialog-foot">
+      <span class="dialog-foot-note">Press Esc or click outside to close.</span>
+      <button type="button" class="btn btn-primary dialog-close">Got it</button>
+    </div>
+  </div>
 </dialog>
 
 <!-- Toast -->
@@ -1388,9 +1601,9 @@ input[type="date"].input { min-height: 38px; }
     { value: 'say', label: 'Something to say', short: 'Say' },
     { value: 'plan', label: 'Direction to take', short: 'Plan' },
     { value: 'find', label: 'Item to look for', short: 'Find' },
-    { value: 'other', label: 'Other', short: 'Other' },
     { value: 'prep', label: 'Prepare spell', short: 'Prepare' },
     { value: 'build', label: 'Character build', short: 'Build' },
+    { value: 'other', label: 'Other', short: 'Other' },    // keep last: unknown types fall back to it
   ];
   const HERO_MAX_PX = 800;
   const NPC_MAX_PX = 360;
@@ -1460,7 +1673,7 @@ input[type="date"].input { min-height: 38px; }
   function defaultState() {
     return {
       version: 2,
-      hero: { portrait: null, name: '', level: 1, classes: [{ name: '', custom: '', level: 1 }] },
+      hero: { portrait: null, name: '', level: 1, classes: [{ name: '', custom: '', level: 1 }], backstory: '' },
       npcs: [],
       factions: [],
       locations: [],
@@ -1482,6 +1695,7 @@ input[type="date"].input { min-height: 38px; }
     d.hero.portrait = imgSrc(h.portrait);
     d.hero.name = str(h.name, 120);
     d.hero.level = clampInt(h.level, 1, 20, 1);
+    d.hero.backstory = str(h.backstory, 500000);
     const classes = arr(h.classes).slice(0, MAX_CLASSES);
     if (classes.length) {
       d.hero.classes = classes.map(c => ({
@@ -1535,7 +1749,7 @@ input[type="date"].input { min-height: 38px; }
       .map(i => ({
         id: freshId(i.id),
         text: str(i.text, 500).trim(),
-        type: IDEA_TYPES.some(t => t.value === i.type) ? i.type : 'other',
+        type: i.type === 'prepare' ? 'prep' : IDEA_TYPES.some(t => t.value === i.type) ? i.type : 'other',
         done: !!i.done,
       }));
     d.sessions = arr(raw.sessions).map((s, i) => ({
@@ -2020,7 +2234,56 @@ input[type="date"].input { min-height: 38px; }
     heroLevel.value = state.hero.level;
     heroPortrait.paint();
     renderClasses();
+    updateBackstoryMeta();
   }
+
+  /* ======================================================================
+     Large dialogs: backstory + guide
+     ====================================================================== */
+  function bindLargeDialog(dlg) {
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.querySelectorAll('.dialog-close').forEach(b => b.addEventListener('click', () => dlg.close()));
+  }
+  function openLargeDialog(dlg) {
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+  }
+
+  const backstoryDialog = $('#backstory-dialog');
+  const backstoryText = $('#backstory-text');
+  const wordCount = (t) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+  function updateBackstoryMeta() {
+    const n = wordCount(state.hero.backstory || '');
+    $('#backstory-meta').textContent = n ? plural(n, 'word') : 'Not written yet';
+    $('#backstory-count').textContent = plural(n, 'word');
+  }
+  bindLargeDialog(backstoryDialog);
+  $('#backstory-btn').addEventListener('click', () => {
+    const who = state.hero.name.trim();
+    $('#backstory-title').textContent = who ? `${who}\u2019s backstory` : 'Backstory';
+    backstoryText.value = state.hero.backstory || '';
+    updateBackstoryMeta();
+    openLargeDialog(backstoryDialog);
+    backstoryText.focus();
+    backstoryText.setSelectionRange(backstoryText.value.length, backstoryText.value.length);
+  });
+  backstoryText.addEventListener('input', () => {
+    state.hero.backstory = backstoryText.value;
+    updateBackstoryMeta();
+    scheduleSave();
+  });
+
+  const guideDialog = $('#guide-dialog');
+  bindLargeDialog(guideDialog);
+  $('#guide-btn').addEventListener('click', () => {
+    openLargeDialog(guideDialog);
+    $('.dialog-body', guideDialog).scrollTop = 0;
+  });
+  guideDialog.querySelectorAll('.guide-toc a').forEach(a => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = $(a.getAttribute('href'), guideDialog);
+    if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }));
 
   function relationBuckets(list) {
     let ally = 0, neutral = 0, hostile = 0;
