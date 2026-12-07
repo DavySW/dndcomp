@@ -1,0 +1,2953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1a191c">
+<title>PEG Companion</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3a63e' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l8.5 4.9v9.2L12 21.5l-8.5-4.9V7.4z'/%3E%3Cpath d='M12 7l4.8 8.3H7.2z'/%3E%3C/svg%3E">
+<style>
+/* ==========================================================================
+   Tokens
+   ========================================================================== */
+:root {
+  --bg: #1a191c;          /* charcoal page */
+  --bg-raise: #222024;    /* panels */
+  --bg-inset: #2a272c;    /* cards and rows inside panels */
+  --bg-field: #1c1b1e;    /* inputs */
+  --line: #38343a;
+  --line-strong: #4b464c;
+  --text: #ede6da;
+  --text-muted: #aaa196;
+  --text-faint: #7f776e;
+  --red: #9e2b2b;         /* deep red: primary actions */
+  --red-hover: #b33533;
+  --red-text: #e0645a;    /* red that reads on charcoal */
+  --amber: #e3a63e;       /* amber: focus, highlights, allies */
+  --amber-dim: #b9862f;
+  --stone: #8f8880;
+  --green: #86ab74;       /* muted green: good standing */
+
+  --radius-panel: 14px;
+  --radius-card: 10px;
+  --radius-ctl: 7px;
+  --max: 2400px;
+  --gap: 20px;
+
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", P052, Georgia, serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+
+  --track: linear-gradient(90deg, rgba(217, 72, 63, .8), rgba(120, 113, 106, .5) 50%, rgba(134, 171, 116, .85));
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+img { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+svg.icon { width: 16px; height: 16px; flex: none; }
+.heart { fill: none; }
+
+/* ==========================================================================
+   Top bar
+   ========================================================================== */
+.topbar {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 16px 24px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand svg { width: 26px; height: 26px; color: var(--amber); }
+.brand h1 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: .005em; }
+.topbar-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.save-status { display: inline-flex; align-items: center; gap: 7px; margin-right: 10px; font-size: 13px; color: var(--text-faint); }
+.save-status::before {
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--amber-dim);
+  transition: background-color .2s;
+}
+.save-status.is-saving::before { background: var(--stone); }
+.save-status.is-error { color: var(--red-text); }
+.save-status.is-error::before { background: var(--red-text); }
+
+/* ==========================================================================
+   Layout: 1 column → 2 columns (+ full-width third row) → 3 columns
+   ========================================================================== */
+.layout {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 12px 24px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+.col { display: grid; gap: var(--gap); align-content: start; min-width: 0; }
+
+@media (min-width: 960px) {
+  .layout { grid-template-columns: minmax(290px, 340px) minmax(0, 1fr); align-items: start; }
+  .col-c { grid-column: 1 / -1; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); align-items: start; }
+}
+@media (min-width: 1320px) {
+  .layout { grid-template-columns: minmax(290px, 340px) minmax(0, 1fr) minmax(330px, min(27vw, 520px)); }
+  .col-c { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+}
+
+.panel {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raise);
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+}
+.panel-title {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.panel-count { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.panel-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ==========================================================================
+   Controls
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.btn-primary { background: var(--red); color: #fff6ee; }
+.btn-primary:hover { background: var(--red-hover); }
+.btn-ghost { border-color: var(--line-strong); color: var(--text-muted); }
+.btn-ghost:hover { border-color: #5e585d; color: var(--text); background: rgba(255, 255, 255, .03); }
+.btn-quiet { padding: 0 10px; color: var(--text-muted); font-weight: 500; }
+.btn-quiet:hover { color: var(--text); background: rgba(255, 255, 255, .05); }
+.btn-small { min-height: 30px; padding: 0 10px; font-size: 13px; }
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px; height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.icon-btn:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+.is-danger:hover { color: var(--red-text); background: rgba(158, 43, 43, .2); }
+
+.field { display: grid; gap: 6px; min-width: 0; }
+.field-label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+.input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-ctl);
+  background: var(--bg-field);
+  line-height: 1.4;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.input::placeholder { color: var(--text-faint); opacity: 1; }
+.input:hover { border-color: var(--line-strong); }
+.input:focus { outline: none; border-color: var(--amber-dim); box-shadow: 0 0 0 3px rgba(227, 166, 62, .16); }
+.input[aria-invalid="true"] { border-color: var(--red-text); box-shadow: 0 0 0 3px rgba(224, 100, 90, .16); }
+textarea.input { resize: vertical; min-height: 96px; line-height: 1.55; }
+input[type="date"].input { min-height: 38px; }
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23aaa196' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+  cursor: pointer;
+}
+.select option { background: #232125; color: var(--text); }
+.select option:disabled { color: #6c655e; }
+
+/* Seamless inputs that read as titles until hovered or focused */
+.title-input {
+  min-height: 32px;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.title-input:hover { border-color: var(--line); }
+.title-input:focus { background: var(--bg-field); }
+
+.check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 20px; height: 20px;
+  margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--bg-field);
+  cursor: pointer;
+  transition: background-color .12s, border-color .12s;
+}
+.check::before {
+  content: "";
+  width: 10px; height: 5px;
+  border-left: 2px solid #1a191c;
+  border-bottom: 2px solid #1a191c;
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+  transition: transform .12s ease-out;
+}
+.check:hover { border-color: var(--amber-dim); }
+.check:checked { background: var(--amber); border-color: var(--amber); }
+.check:checked::before { transform: translateY(-1px) rotate(-45deg) scale(1); }
+.check--sm { width: 17px; height: 17px; border-radius: 4px; }
+.check--sm::before { width: 8px; height: 4px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); cursor: pointer; user-select: none; }
+
+.search { position: relative; }
+.search svg {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  width: 15px; height: 15px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.search .input { width: 200px; min-height: 34px; padding-top: 6px; padding-bottom: 6px; padding-left: 32px; }
+.panel-search { margin: -4px 0 12px; }
+.panel-search .input { width: 100%; }
+
+.empty {
+  padding: 22px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  text-align: center;
+  color: var(--text-muted);
+}
+.empty p { max-width: 52ch; margin: 0 auto; text-wrap: balance; }
+.no-match { margin: 0; padding: 14px 2px; color: var(--text-muted); }
+.more-note { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: 12px 0 0; font-size: 13px; color: var(--text-faint); }
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(-6px); box-shadow: 0 0 0 2px rgba(227, 166, 62, .45); }
+  to   { opacity: 1; transform: none; box-shadow: 0 0 0 2px rgba(227, 166, 62, 0); }
+}
+.is-new { animation: card-in .32s ease-out; }
+
+/* ==========================================================================
+   Portraits (arched frames for the hero and every NPC)
+   ========================================================================== */
+.portrait { position: relative; }
+.portrait-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 50% 50% 12px 12px / 40% 40% 12px 12px;
+  background: var(--bg-field);
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: border-color .15s, color .15s, opacity .15s;
+}
+.portrait-frame::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(227, 166, 62, .28);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.portrait-frame:hover,
+.portrait.is-drop .portrait-frame { border-color: var(--amber-dim); color: var(--text-muted); }
+.portrait.is-drop .portrait-frame::after { border-color: rgba(227, 166, 62, .7); }
+.portrait.is-loading .portrait-frame { opacity: .5; cursor: progress; }
+.portrait-img {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+  display: none;
+}
+.portrait.has-image .portrait-img { display: block; }
+.portrait.has-image .portrait-empty { display: none; }
+.portrait-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 8%;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+.portrait-empty svg { width: 36%; height: auto; opacity: .7; }
+.portrait-hint { font-size: 12px; color: var(--text-faint); }
+.portrait-remove {
+  position: absolute;
+  right: -6px; bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg-raise);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+.portrait-remove:hover { color: var(--red-text); border-color: var(--red-text); }
+.portrait-remove svg { width: 13px; height: 13px; }
+
+.portrait--hero { width: 100%; max-width: 210px; margin: 0 auto; }
+
+.portrait--npc { width: 66px; flex: none; }
+.portrait--npc .portrait-frame { border-radius: 50% 50% 8px 8px / 40% 40% 8px 8px; }
+.portrait--npc .portrait-frame::after { inset: 3px; }
+.portrait--npc .portrait-empty { gap: 0; padding-top: 10%; }
+.portrait--npc .portrait-empty svg { width: 46%; }
+.portrait--npc .portrait-empty-text,
+.portrait--npc .portrait-hint { display: none; }
+.portrait--npc .portrait-remove { width: 22px; height: 22px; right: -5px; bottom: -5px; }
+.portrait--npc .portrait-remove svg { width: 11px; height: 11px; }
+
+/* ==========================================================================
+   Hero profile
+   ========================================================================== */
+.hero-panel { display: grid; gap: 18px; align-self: start; }
+.hero-body { display: grid; gap: 16px; min-width: 0; }
+.hero-name {
+  width: 100%;
+  padding: 2px 4px 9px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: border-color .15s;
+}
+.hero-name::placeholder { color: var(--text-faint); font-weight: 400; opacity: 1; }
+.hero-name:hover { border-bottom-color: var(--line-strong); }
+.hero-name:focus { outline: none; border-bottom-color: var(--amber); }
+.level-field { max-width: 96px; }
+
+.classes { margin: 0; padding: 0; border: 0; min-width: 0; }
+.classes legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.class-rows { display: grid; gap: 8px; }
+.class-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.classes.is-multi .class-row { grid-template-columns: minmax(0, 1fr) 72px 32px; align-items: center; }
+.class-custom { grid-column: 1 / -1; }
+.class-level-wrap { position: relative; display: block; }
+.class-level-wrap span {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.class-level-wrap .input { padding-left: 30px; padding-right: 6px; }
+.class-footer { margin-top: 8px; }
+.add-class { margin-left: -10px; }
+.class-summary { margin: 8px 0 0; font-size: 13px; color: var(--text-muted); }
+.class-warning { margin: 4px 0 0; font-size: 13px; color: var(--amber); }
+
+.glance { padding-top: 14px; border-top: 1px solid var(--line); }
+.glance h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.glance dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+.glance dt { font-size: 14px; color: var(--text-muted); }
+.glance dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.glance dd.is-muted { font-weight: 400; color: var(--text-faint); }
+.glance-table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.glance-table th, .glance-table td { padding: 3px 0; text-align: right; }
+.glance-table thead th { padding-bottom: 2px; font-size: 12px; font-weight: 500; color: var(--text-faint); cursor: help; }
+.glance-table thead th:first-child { cursor: default; }
+.glance-table tbody th { text-align: left; font-weight: 400; color: var(--text-muted); }
+.glance-table td { width: 21%; font-weight: 600; }
+.glance .is-ally { color: var(--green); }
+.glance .is-enemy { color: var(--red-text); }
+
+/* When the hero spans a medium-width single column, sit portrait and details side by side */
+@media (min-width: 640px) and (max-width: 959px) {
+  .hero-panel { grid-template-columns: 200px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .hero-panel > .panel-title { grid-column: 1 / -1; }
+  .hero-name { text-align: left; }
+}
+
+/* ==========================================================================
+   Relationship cards (NPCs and factions)
+   ========================================================================== */
+.rel-grid {
+  display: grid;
+  gap: 14px;
+  /* auto-fills, but never more than three per row */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(250px, calc((100% - 28px) / 3))), 1fr));
+}
+.faction-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(230px, calc((100% - 28px) / 3))), 1fr)); }
+.rel-card {
+  --tier: var(--stone);
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px 14px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tier);
+  border-radius: var(--radius-card);
+  background: var(--bg-inset);
+}
+.rel-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rel-id { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rel-name { width: calc(100% + 8px); margin-left: -8px; font-size: 17px; }
+.disposition { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 21px; }
+.disposition-label { font-weight: 600; color: var(--tier); }
+.disposition-value { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.faction-icon { flex: none; width: 22px; height: 22px; align-self: flex-start; margin-top: 7px; color: var(--tier); }
+.faction-card .rel-head { align-items: flex-start; gap: 8px; }
+.npc-card textarea.input { min-height: 126px; }
+.faction-card textarea.input { min-height: 64px; }
+
+.relation { display: grid; gap: 2px; }
+.range-wrap { position: relative; display: flex; align-items: center; height: 26px; }
+.range-wrap::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 5px; bottom: 5px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--line-strong);
+  pointer-events: none;
+}
+.relation-range {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.relation-range:focus { outline: none; }
+.relation-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track); }
+.relation-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+.relation-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 18px; height: 18px;
+  margin-top: -6px;
+  border: 3px solid var(--bg-inset);
+  border-radius: 50%;
+  background: var(--tier);
+  box-shadow: 0 0 0 1.5px var(--tier);
+  transition: transform .1s;
+}
+.relation-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px; height: 18px;
+  border: 3px solid var(--bg-inset);
+  border-radius: 50%;
+  background: var(--tier);
+  box-shadow: 0 0 0 1.5px var(--tier);
+}
+.relation-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.relation-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1.5px var(--tier), 0 0 0 6px rgba(227, 166, 62, .3); }
+.relation-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1.5px var(--tier), 0 0 0 6px rgba(227, 166, 62, .3); }
+.relation-scale { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+
+.rel-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -4px -6px 0 0; }
+.rel-delete { color: var(--text-faint); font-weight: 500; }
+.rel-delete:hover { color: var(--red-text); background: rgba(158, 43, 43, .2); }
+/* Icon toggles: party member, romantic interest, pinned location */
+.disposition-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+.rel-flags { display: flex; margin: -3px -6px -3px auto; }
+.icon-toggle {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color .15s, background-color .15s;
+}
+.icon-toggle:hover { color: var(--text-muted); background: rgba(255, 255, 255, .06); }
+.icon-toggle input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.icon-toggle:has(input:focus-visible) { outline: 2px solid var(--amber); outline-offset: 1px; }
+.icon-toggle svg { width: 16px; height: 16px; fill: none; }
+.icon-toggle input:checked + svg { fill: currentColor; }
+.toggle-romance:has(input:checked) { color: var(--red-text); }
+.toggle-party:has(input:checked),
+.toggle-pin:has(input:checked) { color: var(--amber); }
+
+/* ==========================================================================
+   Quest board
+   ========================================================================== */
+.check-form { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto; gap: 10px; }
+#idea-form { grid-template-columns: minmax(0, 1fr) 180px auto; }
+.form-error { margin: 8px 0 0; font-size: 13px; color: var(--red-text); }
+#quest-board { margin-top: 18px; }
+#idea-board { margin-top: 10px; }
+.quest-groups { display: grid; gap: 20px; }
+.quest-group-head { display: flex; align-items: center; gap: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.quest-group-head h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.quest-count { margin-left: auto; font-size: 13px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.marker { flex: none; width: 9px; height: 9px; border-radius: 1.5px; transform: rotate(45deg); }
+.marker--main { background: var(--amber); }
+.marker--side { border: 1.5px solid var(--stone); }
+
+.check-list { list-style: none; margin: 0; padding: 0; }
+.check-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid rgba(56, 52, 58, .7);
+}
+.check-item:last-child { border-bottom: 0; }
+.check-item .check { margin-top: 1px; }
+.item-text { margin: 0; padding-top: 1px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.item-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-muted);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.check-item.is-done .item-label {
+  color: var(--text-faint);
+  text-decoration: line-through;
+  text-decoration-color: var(--red-text);
+  text-decoration-thickness: 1.5px;
+}
+.check-item.is-done .item-tag { opacity: .55; }
+.item-actions { display: flex; gap: 0; margin: -5px -4px 0 0; }
+.check-item.is-editing {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 6px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-inset);
+}
+.item-editor { display: grid; gap: 10px; }
+.item-editor textarea.input { min-height: 46px; }
+.item-editor-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.item-editor-row .select { width: 170px; margin-right: auto; }
+.check-empty { margin: 0; padding: 10px 2px 2px; font-size: 14px; color: var(--text-faint); }
+
+@container (max-width: 520px) {
+  .check-form, #idea-form { grid-template-columns: minmax(0, 1fr) auto; }
+  .check-form > .check-form-text { grid-column: 1 / -1; }
+}
+
+/* ==========================================================================
+   Collapsible rows (locations and sessions)
+   ========================================================================== */
+.fold-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fold { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--bg-inset); }
+.fold-head { display: flex; align-items: center; gap: 2px; min-width: 0; padding: 4px 4px 4px 4px; }
+.fold-toggle {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 30px; height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.fold-toggle:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+.chev { transition: transform .15s; }
+.fold.is-open .chev { transform: rotate(90deg); }
+.fold-preview {
+  margin: -4px 12px 9px 40px;
+  font-size: 13px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.fold-body { padding: 0 12px 12px 40px; }
+
+.location-name { flex: 1; min-width: 0; font-size: 16px; }
+.location.is-pinned { border-color: rgba(227, 166, 62, .38); }
+.location-tools { display: flex; align-items: center; gap: 12px; margin: -4px 0 12px; }
+.location-tools .search { flex: 1; }
+.location-tools .search .input { width: 100%; }
+.location-tools .toggle { margin-left: auto; }
+.location .fold-body textarea.input { min-height: 84px; }
+.location-scroll {
+  max-height: min(58vh, 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -6px;
+  padding: 2px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+@media (max-width: 959px) { .location-scroll { max-height: none; overflow: visible; } }
+
+.session-form { display: grid; grid-template-columns: minmax(0, 1fr) 170px auto; gap: 10px; margin-bottom: 14px; }
+.session-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px 0 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.session-toggle .chev { margin-left: 7px; color: var(--text-faint); }
+.session-toggle:hover .chev { color: var(--text); }
+.session-toggle:hover { background: rgba(255, 255, 255, .03); }
+.session-num { flex: none; min-width: 24px; font-family: var(--font-display); font-size: 15px; color: var(--amber-dim); font-variant-numeric: tabular-nums; }
+.session-title { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-title.is-placeholder { color: var(--text-faint); font-weight: 400; }
+.session-date { flex: none; font-size: 13px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.session .fold-preview { margin-left: 64px; }
+.session .fold-body { display: grid; gap: 12px; padding-left: 64px; }
+.session-fields { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 10px; }
+.session-log { min-height: 180px; }
+
+@container (max-width: 560px) {
+  .session-form { grid-template-columns: minmax(0, 1fr) auto; }
+  .session-form > .session-form-title { grid-column: 1 / -1; }
+  .session-fields { grid-template-columns: minmax(0, 1fr); }
+  .session .fold-preview { margin-left: 12px; }
+  .session .fold-body { padding-left: 12px; }
+}
+
+/* ==========================================================================
+   Campaign map
+   ========================================================================== */
+.map-panel.is-collapsed .panel-head { margin-bottom: 0; }
+.map-frame {
+  position: relative;
+  height: clamp(440px, calc(100vh - 150px), 1400px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-field);
+  overscroll-behavior: contain;
+}
+.map-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+.map-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 14px; color: var(--text-faint); }
+.map-frame.is-loaded .map-loading { display: none; }
+/* Transparent shield: lets the page scroll past the map until you click into it */
+.map-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 16px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.map-shield span {
+  padding: 7px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(26, 25, 28, .9);
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0;
+  transition: opacity .15s;
+}
+.map-shield:hover span, .map-shield:focus-visible span { opacity: 1; }
+.map-shield:focus-visible { outline-offset: -3px; }
+@media (hover: none) { .map-shield span { opacity: 1; } }
+.map-frame.is-active .map-shield { display: none; }
+.map-exit { display: none !important; position: absolute; top: 12px; right: 12px; z-index: 2; background: rgba(26, 25, 28, .92); }
+.map-frame:fullscreen { height: 100%; border: 0; border-radius: 0; }
+.map-frame:fullscreen .map-shield { display: none; }
+.map-frame:fullscreen .map-exit { display: inline-flex !important; }
+.map-note { margin: 10px 0 0; font-size: 13px; color: var(--text-faint); }
+.map-note a { color: var(--text-muted); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.map-note a:hover { color: var(--amber); }
+
+/* ==========================================================================
+   Footer, dialog, toast
+   ========================================================================== */
+.footer {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 24px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 20px;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+.footer p { margin: 0; }
+.storage-meter.is-warning { color: var(--amber); }
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raise);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+}
+.dialog::backdrop { background: rgba(12, 11, 13, .72); }
+.dialog form { padding: 22px 24px 20px; }
+.dialog-title { margin: 0 0 8px; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
+.dialog-message { margin: 0; color: var(--text-muted); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: #2e2b30;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+  font-size: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 8px);
+  transition: opacity .18s, transform .18s, visibility 0s linear .18s;
+}
+.toast.is-visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .18s, transform .18s; }
+.toast-action { color: var(--amber); }
+.toast-action:hover { color: var(--amber); background: rgba(227, 166, 62, .12); }
+.toast:not(:has(.toast-action:not([hidden]))) { padding-right: 16px; }
+
+/* ==========================================================================
+   Small screens
+   ========================================================================== */
+@media (max-width: 640px) {
+  :root { --gap: 14px; }
+  .topbar { padding: 14px 12px 2px; }
+  .layout { padding: 10px 10px 22px; }
+  .panel { padding: 16px 14px 18px; }
+  .portrait--hero { max-width: 200px; }
+  .panel-tools { width: 100%; }
+  .panel-tools .search { flex: 1; }
+  .panel-tools .search .input { width: 100%; }
+  .map-panel .panel-tools { width: auto; }
+  .map-frame { height: 70vh; min-height: 380px; }
+  .footer { padding: 0 12px 22px; }
+  .save-status { width: 100%; margin: 0 0 2px; }
+  .topbar-actions .btn-quiet:first-of-type { margin-left: -10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-d20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M12 2.5l8.5 4.9v9.2L12 21.5l-8.5-4.9V7.4z"/>
+    <path d="M12 7l4.8 8.3H7.2z"/>
+    <path d="M12 2.5V7M20.5 7.4l-3.7 7.9M3.5 7.4l3.7 7.9M7.2 15.3l-3.7 1.3M16.8 15.3l3.7 1.3M7.2 15.3L12 21.5l4.8-6.2"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c-3 0-5.2 2.6-5.2 6.4 0 1.6.4 3 1.1 4.1-2.4.9-4.1 2.9-4.6 6.5M12 3.5c3 0 5.2 2.6 5.2 6.4 0 1.6-.4 3-1.1 4.1 2.4.9 4.1 2.9 4.6 6.5"/><path d="M9.3 10.2c0 2 1.2 3.6 2.7 3.6s2.7-1.6 2.7-3.6-1.2-3.3-2.7-3.3-2.7 1.3-2.7 3.3z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2l7 2.8v5.2c0 4.4-2.9 7.8-7 9.6-4.1-1.8-7-5.2-7-9.6V6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6l-.9 5.2 3.4 3.3v1.6H6.5V12l3.4-3.3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 13.6v6.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V3.5M5 4h12.5l-2.8 4.2 2.8 4.3H5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <svg aria-hidden="true"><use href="#i-d20"/></svg>
+    <h1>PEG Companion</h1>
+  </div>
+  <div class="topbar-actions">
+    <span id="save-status" class="save-status" role="status" aria-live="polite">Autosave on</span>
+    <button type="button" class="btn btn-quiet" id="export-btn">
+      <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export backup
+    </button>
+    <button type="button" class="btn btn-quiet" id="import-btn">
+      <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import backup
+    </button>
+    <button type="button" class="btn btn-quiet is-danger" id="clear-btn">
+      <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear data
+    </button>
+    <input type="file" id="import-input" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ===================== Column 1: hero + quests ===================== -->
+  <div class="col col-a">
+
+    <aside class="panel hero-panel" aria-labelledby="hero-title">
+      <h2 class="panel-title" id="hero-title">Hero profile</h2>
+
+      <div class="hero-portrait">
+        <div class="portrait portrait--hero" id="hero-portrait">
+          <button type="button" class="portrait-frame" aria-label="Upload hero portrait">
+            <img class="portrait-img" alt="">
+            <span class="portrait-empty">
+              <svg aria-hidden="true"><use href="#i-user"/></svg>
+              <span class="portrait-empty-text">Add portrait<br><span class="portrait-hint">Click or drop an image</span></span>
+            </span>
+          </button>
+          <input type="file" class="portrait-input" accept="image/*" hidden>
+          <button type="button" class="portrait-remove" aria-label="Remove hero portrait" title="Remove portrait" hidden>
+            <svg aria-hidden="true"><use href="#i-x"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-body">
+        <label class="visually-hidden" for="hero-name">Character name</label>
+        <input id="hero-name" class="hero-name" type="text" placeholder="Character name" maxlength="120" autocomplete="off" spellcheck="false">
+
+        <div class="field level-field">
+          <label class="field-label" for="hero-level">Level</label>
+          <input id="hero-level" class="input" type="number" min="1" max="20" step="1" inputmode="numeric">
+        </div>
+
+        <fieldset class="classes" id="classes">
+          <legend>Class</legend>
+          <div class="class-rows" id="class-rows"></div>
+          <p class="class-summary" id="class-summary" hidden></p>
+          <p class="class-warning" id="class-warning" hidden></p>
+          <div class="class-footer">
+            <button type="button" class="btn btn-quiet btn-small add-class" id="add-class">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a multiclass
+            </button>
+          </div>
+        </fieldset>
+
+        <section class="glance" aria-labelledby="glance-title">
+          <h3 id="glance-title">At a glance</h3>
+          <dl>
+            <dt>Open quests</dt><dd id="glance-quests">0</dd>
+            <dt>Sessions logged</dt><dd id="glance-sessions">0</dd>
+            <dt>Last session</dt><dd id="glance-last" class="is-muted">None yet</dd>
+          </dl>
+          <table class="glance-table">
+            <thead>
+              <tr>
+                <th scope="col"><span class="visually-hidden">Group</span></th>
+                <th scope="col" title="Friendly or better (+30 and up)">Allied</th>
+                <th scope="col" title="Wary, Neutral or Cordial (−25 to +25)">Neutral</th>
+                <th scope="col" title="Unfriendly or worse (−30 and below)">Hostile</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">NPCs</th><td id="glance-npc-ally" class="is-ally">0</td><td id="glance-npc-neutral">0</td><td id="glance-npc-hostile" class="is-enemy">0</td></tr>
+              <tr><th scope="row">Factions</th><td id="glance-faction-ally" class="is-ally">0</td><td id="glance-faction-neutral">0</td><td id="glance-faction-hostile" class="is-enemy">0</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </aside>
+
+    <section class="panel" aria-labelledby="quest-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="quest-title">Quests &amp; goals</h2>
+        <label class="toggle" id="hide-completed-wrap" hidden><input type="checkbox" class="check check--sm" id="hide-completed">Hide completed</label>
+      </div>
+
+      <form class="check-form" id="quest-form" novalidate>
+        <div class="check-form-text">
+          <label class="visually-hidden" for="quest-text">Objective</label>
+          <input id="quest-text" class="input" type="text" placeholder="New objective, e.g. Escort the caravan" maxlength="500" autocomplete="off">
+        </div>
+        <label class="visually-hidden" for="quest-type">Quest type</label>
+        <select id="quest-type" class="input select">
+          <option value="main">Main goal</option>
+          <option value="side">Sidequest</option>
+        </select>
+        <button type="submit" class="btn btn-primary">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add quest
+        </button>
+      </form>
+      <p class="form-error" id="quest-form-error" hidden>Write an objective first.</p>
+
+      <div class="empty" id="quest-empty" hidden style="margin-top:16px">
+        <p>No quests yet. Write an objective above and choose whether it's a main goal or a sidequest.</p>
+      </div>
+
+      <div id="quest-board" hidden>
+        <div class="quest-groups">
+          <div class="quest-group" data-type="main">
+            <div class="quest-group-head">
+              <h3><span class="marker marker--main" aria-hidden="true"></span>Main goals</h3>
+              <span class="quest-count"></span>
+            </div>
+            <ul class="check-list" aria-label="Main goals"></ul>
+            <p class="check-empty" hidden></p>
+          </div>
+          <div class="quest-group" data-type="side">
+            <div class="quest-group-head">
+              <h3><span class="marker marker--side" aria-hidden="true"></span>Sidequests</h3>
+              <span class="quest-count"></span>
+            </div>
+            <ul class="check-list" aria-label="Sidequests"></ul>
+            <p class="check-empty" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="idea-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="idea-title">Idea box <span class="panel-count" id="idea-count"></span></h2>
+        <label class="toggle" id="hide-used-wrap" hidden><input type="checkbox" class="check check--sm" id="hide-used">Hide used</label>
+      </div>
+
+      <form class="check-form" id="idea-form" novalidate>
+        <div class="check-form-text">
+          <label class="visually-hidden" for="idea-text">Idea</label>
+          <input id="idea-text" class="input" type="text" placeholder="New idea, e.g. Ask about the runes" maxlength="500" autocomplete="off">
+        </div>
+        <label class="visually-hidden" for="idea-type">Idea type</label>
+        <select id="idea-type" class="input select">
+          <option value="say">Something to say</option>
+          <option value="plan">Direction to take</option>
+          <option value="find">Item to look for</option>
+          <option value="prepare">Prepare spell</option>
+          <option value="build">Character build</option>
+          <option value="other">Other</option>
+        </select>
+        <button type="submit" class="btn btn-primary">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add idea
+        </button>
+      </form>
+      <p class="form-error" id="idea-form-error" hidden>Write an idea first.</p>
+
+      <div class="empty" id="idea-empty" hidden style="margin-top:16px">
+        <p>No ideas yet. Jot down things to say, directions to take or items to look for next session.</p>
+      </div>
+
+      <div id="idea-board" hidden>
+        <ul class="check-list" id="idea-list" aria-label="Ideas"></ul>
+        <p class="check-empty" id="idea-list-empty" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== Column 2: NPCs, factions, sessions ===================== -->
+  <div class="col col-b">
+
+    <section class="panel" aria-labelledby="npc-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="npc-title">NPCs &amp; characters <span class="panel-count" id="npc-count"></span></h2>
+        <div class="panel-tools">
+          <div class="search" id="npc-search-wrap" hidden>
+            <svg aria-hidden="true"><use href="#i-search"/></svg>
+            <label class="visually-hidden" for="npc-search">Search characters</label>
+            <input id="npc-search" class="input" type="search" placeholder="Search characters" autocomplete="off">
+          </div>
+          <label class="toggle" id="npc-condense-wrap" title="Show at most 6 characters" hidden><input type="checkbox" class="check check--sm" id="npc-condense">Condense</label>
+          <button type="button" class="btn btn-primary" id="add-npc">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add character
+          </button>
+        </div>
+      </div>
+      <div class="empty" id="npc-empty" hidden>
+        <p>No characters yet. Add the people your party meets to track how they feel about you and what you know about them.</p>
+      </div>
+      <div class="rel-grid" id="npc-grid"></div>
+      <p class="no-match" id="npc-no-match" hidden></p>
+      <p class="more-note" id="npc-more" hidden><span class="more-text"></span><button type="button" class="btn btn-quiet btn-small more-all">Show all</button></p>
+    </section>
+
+    <section class="panel" aria-labelledby="faction-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="faction-title">Factions <span class="panel-count" id="faction-count"></span></h2>
+        <button type="button" class="btn btn-primary" id="add-faction">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add faction
+        </button>
+      </div>
+      <div class="empty" id="faction-empty" hidden>
+        <p>No factions yet. Track where the party stands with groups like the city watch, the Zhentarim or the local wizards' guild.</p>
+      </div>
+      <div class="rel-grid faction-grid" id="faction-grid"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="session-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="session-title">Session log <span class="panel-count" id="session-count"></span></h2>
+        <button type="button" class="btn btn-quiet btn-small" id="sessions-collapse" hidden>Collapse all</button>
+      </div>
+      <form class="session-form" id="session-form" novalidate>
+        <div class="session-form-title">
+          <label class="visually-hidden" for="session-new-title">Session title</label>
+          <input id="session-new-title" class="input" type="text" placeholder="Session title, e.g. Ambush on the Triboar Trail" maxlength="160" autocomplete="off">
+        </div>
+        <label class="visually-hidden" for="session-new-date">Date played</label>
+        <input id="session-new-date" class="input" type="date">
+        <button type="submit" class="btn btn-primary">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add session
+        </button>
+      </form>
+      <div class="empty" id="session-empty" hidden>
+        <p>No sessions logged yet. Add one after each game to record what happened.</p>
+      </div>
+      <ol class="fold-list" id="session-list" aria-label="Sessions, newest first"></ol>
+    </section>
+  </div>
+
+  <!-- ===================== Column 3: locations + map ===================== -->
+  <div class="col col-c">
+
+    <section class="panel" aria-labelledby="location-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="location-title">Locations <span class="panel-count" id="location-count"></span></h2>
+        <button type="button" class="btn btn-primary btn-small" id="add-location">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add location
+        </button>
+      </div>
+      <div class="location-tools" id="location-tools" hidden>
+        <div class="search" id="location-search-wrap" hidden>
+          <svg aria-hidden="true"><use href="#i-search"/></svg>
+          <label class="visually-hidden" for="location-search">Search locations</label>
+          <input id="location-search" class="input" type="search" placeholder="Search locations" autocomplete="off">
+        </div>
+        <label class="toggle" title="Show at most 6 locations"><input type="checkbox" class="check check--sm" id="location-condense">Condense</label>
+      </div>
+      <div class="empty" id="location-empty" hidden>
+        <p>No locations yet. Add towns, dungeons and landmarks to keep notes on what's there.</p>
+      </div>
+      <div class="location-scroll">
+        <ul class="fold-list" id="location-list" aria-label="Locations"></ul>
+      </div>
+      <p class="no-match" id="location-no-match" hidden></p>
+      <p class="more-note" id="location-more" hidden><span class="more-text"></span><button type="button" class="btn btn-quiet btn-small more-all">Show all</button></p>
+    </section>
+
+    <section class="panel map-panel" id="map-panel" aria-labelledby="map-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="map-title">Campaign map</h2>
+        <div class="panel-tools">
+          <a class="icon-btn" id="map-open" href="https://loremaps.net/maps/faerun/" target="_blank" rel="noopener noreferrer" title="Open map in a new tab" aria-label="Open map in a new tab">
+            <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+          <button type="button" class="icon-btn" id="map-fullscreen" title="Full screen" aria-label="Show map full screen">
+            <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-small" id="map-toggle" aria-controls="map-body" aria-expanded="true">Hide map</button>
+        </div>
+      </div>
+      <div id="map-body">
+        <div class="map-frame" id="map-frame">
+          <p class="map-loading">Loading map…</p>
+          <iframe id="map-iframe" title="Interactive map of Faerûn" allow="fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <button type="button" class="map-shield" id="map-shield" aria-label="Use the map"><span>Click to use the map</span></button>
+          <button type="button" class="btn btn-ghost btn-small map-exit" id="map-exit">Exit full screen</button>
+        </div>
+        <p class="map-note">Faerûn map by LoreMaps. Not loading? <a href="https://loremaps.net/maps/faerun/" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <p>Everything saves automatically in this browser. Export a backup to keep a copy or move to another browser.</p>
+  <p class="storage-meter" id="storage-meter"></p>
+</footer>
+
+<!-- Confirmation dialog -->
+<dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <form method="dialog">
+    <h2 class="dialog-title" id="confirm-title">Are you sure?</h2>
+    <p class="dialog-message" id="confirm-message"></p>
+    <div class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-ghost" id="confirm-cancel" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="btn btn-primary" id="confirm-ok">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span class="toast-msg"></span>
+  <button type="button" class="btn btn-quiet btn-small toast-action" hidden></button>
+</div>
+
+<!-- ===================== Templates ===================== -->
+<template id="class-row-template">
+  <div class="class-row">
+    <select class="input select class-select"></select>
+    <label class="class-level-wrap">
+      <span aria-hidden="true">Lv</span>
+      <input class="input class-level" type="number" min="1" max="20" step="1" inputmode="numeric">
+    </label>
+    <button type="button" class="icon-btn is-danger class-remove" title="Remove this class">
+      <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+    </button>
+    <input class="input class-custom" type="text" placeholder="Class name, e.g. Blood Hunter" maxlength="60" aria-label="Homebrew class name">
+  </div>
+</template>
+
+<template id="relation-template">
+  <div class="relation">
+    <label class="field-label relation-label">Relationship</label>
+    <div class="range-wrap">
+      <input class="relation-range" type="range" min="-100" max="100" step="5" value="0">
+    </div>
+    <div class="relation-scale" aria-hidden="true"><span>&minus;100</span><span>0</span><span>+100</span></div>
+  </div>
+</template>
+
+<template id="npc-template">
+  <article class="rel-card npc-card">
+    <div class="rel-head">
+      <div class="portrait portrait--npc">
+        <button type="button" class="portrait-frame" title="Click or drop an image">
+          <img class="portrait-img" alt="">
+          <span class="portrait-empty">
+            <svg aria-hidden="true"><use href="#i-user"/></svg>
+            <span class="portrait-empty-text">Add portrait</span>
+          </span>
+        </button>
+        <input type="file" class="portrait-input" accept="image/*" hidden>
+        <button type="button" class="portrait-remove" title="Remove portrait" hidden>
+          <svg aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <div class="rel-id">
+        <input class="input title-input rel-name" type="text" placeholder="Name" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Character name">
+        <div class="disposition-row">
+          <p class="disposition"><span class="disposition-label">Neutral</span><span class="disposition-value">0</span></p>
+          <div class="rel-flags">
+            <label class="icon-toggle toggle-party" title="Party member">
+              <input type="checkbox" class="party-check" aria-label="Party member">
+              <svg aria-hidden="true"><use href="#i-shield"/></svg>
+            </label>
+            <label class="icon-toggle toggle-romance" title="Romantic interest">
+              <input type="checkbox" class="romance-check" aria-label="Romantic interest">
+              <svg aria-hidden="true"><use href="#i-heart"/></svg>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="relation-slot"></div>
+    <div class="field">
+      <label class="field-label notes-label">Notes, traits &amp; interactions</label>
+      <textarea class="input rel-notes" rows="5" placeholder="Where you met, what they want, what they know, how they've treated the party…"></textarea>
+    </div>
+    <div class="rel-foot">
+      <button type="button" class="btn btn-quiet btn-small rel-delete">
+        <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Delete
+      </button>
+    </div>
+  </article>
+</template>
+
+<template id="faction-template">
+  <article class="rel-card faction-card">
+    <div class="rel-head">
+      <svg class="faction-icon" aria-hidden="true"><use href="#i-flag"/></svg>
+      <div class="rel-id">
+        <input class="input title-input rel-name" type="text" placeholder="Faction name" maxlength="120" autocomplete="off" aria-label="Faction name">
+        <p class="disposition"><span class="disposition-label">Neutral</span><span class="disposition-value">0</span></p>
+      </div>
+    </div>
+    <div class="relation-slot"></div>
+    <div class="field">
+      <label class="field-label notes-label">Notes, goals &amp; contacts</label>
+      <textarea class="input rel-notes" rows="3" placeholder="What they want, who you know there, favours owed…"></textarea>
+    </div>
+    <div class="rel-foot">
+      <button type="button" class="btn btn-quiet btn-small rel-delete">
+        <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Delete
+      </button>
+    </div>
+  </article>
+</template>
+
+<template id="location-template">
+  <li class="fold location">
+    <div class="fold-head">
+      <button type="button" class="fold-toggle">
+        <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </button>
+      <input class="input title-input location-name" type="text" placeholder="Location name" maxlength="120" autocomplete="off" aria-label="Location name">
+      <label class="icon-toggle toggle-pin" title="Pin to top">
+        <input type="checkbox" class="pin-check" aria-label="Pin to top">
+        <svg aria-hidden="true"><use href="#i-pin"/></svg>
+      </label>
+      <button type="button" class="icon-btn is-danger location-delete" title="Delete location">
+        <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+      </button>
+    </div>
+    <p class="fold-preview"></p>
+    <div class="fold-body">
+      <label class="visually-hidden notes-label">Location notes</label>
+      <textarea class="input location-notes" rows="3" placeholder="Who's there, what happened, what's still unexplored…"></textarea>
+    </div>
+  </li>
+</template>
+
+<template id="session-template">
+  <li class="fold session">
+    <div class="fold-head">
+      <button type="button" class="session-toggle">
+        <svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+        <span class="session-num"></span>
+        <span class="session-title"></span>
+        <time class="session-date"></time>
+      </button>
+      <button type="button" class="icon-btn is-danger session-delete" title="Delete session">
+        <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+      </button>
+    </div>
+    <p class="fold-preview"></p>
+    <div class="fold-body">
+      <div class="session-fields">
+        <div class="field">
+          <label class="field-label title-label">Title</label>
+          <input class="input session-title-input" type="text" maxlength="160" placeholder="What was this session about?" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="field-label date-label">Date played</label>
+          <input class="input session-date-input" type="date">
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label log-label">Session log</label>
+        <textarea class="input session-log" rows="8" placeholder="What happened, who you met, loot found, loose threads…"></textarea>
+      </div>
+    </div>
+  </li>
+</template>
+
+<template id="check-item-template">
+  <li class="check-item">
+    <input type="checkbox" class="check item-check">
+    <p class="item-text"><span class="item-tag" hidden></span><span class="item-label"></span></p>
+    <div class="item-actions">
+      <button type="button" class="icon-btn item-edit">
+        <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>
+      </button>
+      <button type="button" class="icon-btn is-danger item-delete">
+        <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+      </button>
+    </div>
+  </li>
+</template>
+
+<noscript><p style="text-align:center;color:#e0645a">PEG Companion needs JavaScript turned on to run.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================================================================
+     Constants
+     ====================================================================== */
+  // The storage key is unchanged from the first version so existing data keeps loading.
+  const STORAGE_KEY = 'dnd-campaign-companion:v1';
+  const MAP_URL = 'https://loremaps.net/maps/faerun/';
+  const CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk',
+                   'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard'];
+  const CUSTOM = '__custom';
+  const MAX_CLASSES = 6;
+  // Relationship tiers, checked top-down: the first tier whose minimum the value reaches wins.
+  const TIERS = [
+    { min: 90,   label: 'Devoted' },
+    { min: 70,   label: 'Loyal' },
+    { min: 50,   label: 'Trusted' },
+    { min: 30,   label: 'Friendly' },
+    { min: 15,   label: 'Cordial' },
+    { min: -10,  label: 'Neutral' },
+    { min: -25,  label: 'Wary' },
+    { min: -45,  label: 'Unfriendly' },
+    { min: -65,  label: 'Hostile' },
+    { min: -85,  label: 'Enemy' },
+    { min: -100, label: 'Nemesis' },
+  ];
+  // The same thresholds, renamed for romantic interests.
+  const ROMANCE_LABELS = {
+    Devoted: 'Soulmate', Loyal: 'In love', Trusted: 'Smitten', Friendly: 'Flirtatious', Cordial: 'Curious',
+    Neutral: 'Indifferent', Wary: 'Awkward', Unfriendly: 'Cold', Hostile: 'Bitter', Enemy: 'Spurned', Nemesis: 'Scorned',
+  };
+  // "At a glance" buckets: allied, neutral and hostile always add up to the total.
+  const ALLY_MIN = 30;
+  const ENEMY_MAX = -30;
+  const CONDENSED_COUNT = 6;
+  const QUEST_TYPES = [
+    { value: 'main', label: 'Main goal' },
+    { value: 'side', label: 'Sidequest' },
+  ];
+  const IDEA_TYPES = [
+    { value: 'say', label: 'Something to say', short: 'Say' },
+    { value: 'plan', label: 'Direction to take', short: 'Plan' },
+    { value: 'find', label: 'Item to look for', short: 'Find' },
+    { value: 'other', label: 'Other', short: 'Other' },
+    { value: 'prep', label: 'Prepare spell', short: 'Prepare' },
+    { value: 'build', label: 'Character build', short: 'Build' },
+  ];
+  const HERO_MAX_PX = 800;
+  const NPC_MAX_PX = 360;
+  const STORAGE_BUDGET = 5 * 1024 * 1024;
+  const RED = [217, 72, 63], STONE = [143, 136, 128], GREEN = [134, 171, 116];
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  /* ======================================================================
+     Helpers
+     ====================================================================== */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  const tpl = (id) => document.getElementById(id).content.firstElementChild.cloneNode(true);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+  const byId = (id) => `[data-id="${CSS.escape(id)}"]`;
+  const firstLine = (text) => (text || '').split('\n').map(s => s.trim()).find(Boolean) || '';
+
+  function clampInt(v, lo, hi, fallback) {
+    const n = parseInt(v, 10);
+    if (Number.isNaN(n)) return fallback;
+    return Math.min(hi, Math.max(lo, n));
+  }
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const imgSrc = (v) => (typeof v === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(v) ? v : null);
+  const relationValue = (v) => (Math.round(clampInt(v, -100, 100, 0) / 5) * 5) || 0;
+  const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+  function today() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  function formatDate(iso) {
+    if (!isDate(iso)) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    return dateFormat.format(new Date(y, m - 1, d));
+  }
+  function tierFor(v, romance) {
+    const label = (TIERS.find(t => v >= t.min) || TIERS[TIERS.length - 1]).label;
+    return romance ? ROMANCE_LABELS[label] : label;
+  }
+  function formatRelation(v) {
+    if (v > 0) return '+' + v;
+    if (v < 0) return '−' + Math.abs(v);
+    return '0';
+  }
+  function relationColor(v) {
+    const t = Math.pow(Math.abs(v) / 100, 0.8);
+    const to = v < 0 ? RED : GREEN;
+    const c = STONE.map((x, i) => Math.round(x + (to[i] - x) * t));
+    return `rgb(${c.join(',')})`;
+  }
+  function formatSize(chars) {
+    if (chars < 1024 * 1024) return Math.max(1, Math.round(chars / 1024)) + ' KB';
+    return (chars / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+  function listPhrase(parts) {
+    if (parts.length < 2) return parts.join('');
+    return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+  }
+
+  /* ======================================================================
+     State + persistence
+     ====================================================================== */
+  function defaultState() {
+    return {
+      version: 2,
+      hero: { portrait: null, name: '', level: 1, classes: [{ name: '', custom: '', level: 1 }] },
+      npcs: [],
+      factions: [],
+      locations: [],
+      quests: [],
+      ideas: [],
+      sessions: [],
+      prefs: { hideCompleted: false, hideUsedIdeas: false, mapHidden: false, npcCondensed: false, locationsCondensed: false },
+    };
+  }
+
+  // Coerces anything (older saves, imported files) into a valid state object.
+  function normalize(raw) {
+    const d = defaultState();
+    if (!raw || typeof raw !== 'object') return d;
+    const obj = (v) => (v && typeof v === 'object' ? v : null);
+    const arr = (v) => (Array.isArray(v) ? v.map(obj).filter(Boolean) : []);
+
+    const h = obj(raw.hero) || {};
+    d.hero.portrait = imgSrc(h.portrait);
+    d.hero.name = str(h.name, 120);
+    d.hero.level = clampInt(h.level, 1, 20, 1);
+    const classes = arr(h.classes).slice(0, MAX_CLASSES);
+    if (classes.length) {
+      d.hero.classes = classes.map(c => ({
+        name: CLASSES.includes(c.name) || c.name === CUSTOM ? c.name : '',
+        custom: str(c.custom, 60),
+        level: clampInt(c.level, 1, 20, 1),
+      }));
+    }
+    if (d.hero.classes.length === 1) d.hero.classes[0].level = d.hero.level;
+
+    const seen = new Set();
+    const freshId = (id) => {
+      let v = str(id, 40);
+      if (!v || seen.has(v)) v = uid();
+      seen.add(v);
+      return v;
+    };
+
+    d.npcs = arr(raw.npcs).map(n => ({
+      id: freshId(n.id),
+      name: str(n.name, 120),
+      portrait: imgSrc(n.portrait),
+      relation: relationValue(n.relation),
+      party: !!n.party,
+      romance: !!n.romance,
+      notes: str(n.notes, 200000),
+    }));
+    d.factions = arr(raw.factions).map(f => ({
+      id: freshId(f.id),
+      name: str(f.name, 120),
+      relation: relationValue(f.relation),
+      notes: str(f.notes, 200000),
+    }));
+    d.locations = arr(raw.locations).map(l => ({
+      id: freshId(l.id),
+      name: str(l.name, 120),
+      notes: str(l.notes, 200000),
+      open: l.open !== false,
+      pinned: !!l.pinned,
+    }));
+    d.quests = arr(raw.quests)
+      .filter(q => typeof q.text === 'string' && q.text.trim())
+      .map(q => ({
+        id: freshId(q.id),
+        text: str(q.text, 500).trim(),
+        type: q.type === 'side' ? 'side' : 'main',
+        done: !!q.done,
+      }));
+    d.ideas = arr(raw.ideas)
+      .filter(i => typeof i.text === 'string' && i.text.trim())
+      .map(i => ({
+        id: freshId(i.id),
+        text: str(i.text, 500).trim(),
+        type: IDEA_TYPES.some(t => t.value === i.type) ? i.type : 'other',
+        done: !!i.done,
+      }));
+    d.sessions = arr(raw.sessions).map((s, i) => ({
+      id: freshId(s.id),
+      title: str(s.title, 160),
+      date: isDate(s.date) ? s.date : today(),
+      log: str(s.log, 500000),
+      open: !!s.open,
+      createdAt: Number.isFinite(s.createdAt) ? s.createdAt : i,
+    }));
+    const prefs = obj(raw.prefs) || {};
+    d.prefs.hideCompleted = !!prefs.hideCompleted;
+    d.prefs.hideUsedIdeas = !!prefs.hideUsedIdeas;
+    d.prefs.mapHidden = !!prefs.mapHidden;
+    d.prefs.npcCondensed = !!prefs.npcCondensed;
+    d.prefs.locationsCondensed = !!prefs.locationsCondensed;
+    return d;
+  }
+
+  let storageOk = true;
+  let startupNotice = null;
+
+  function load() {
+    let raw;
+    try {
+      const probe = STORAGE_KEY + ':probe';
+      localStorage.setItem(probe, '1');
+      localStorage.removeItem(probe);
+      raw = localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      storageOk = false;
+      return defaultState();
+    }
+    if (!raw) return defaultState();
+    try {
+      return normalize(JSON.parse(raw));
+    } catch (e) {
+      // Keep unreadable data rather than silently overwriting it.
+      try { localStorage.setItem(STORAGE_KEY + ':unreadable-' + Date.now(), raw); } catch (_) { /* ignore */ }
+      startupNotice = "Your saved data couldn't be read, so a fresh sheet was started. The old data was kept in a separate storage slot.";
+      return defaultState();
+    }
+  }
+
+  let state = load();
+  let saveTimer = null;
+  let dirty = false;
+  let lastSavedJson = null;
+
+  const statusEl = $('#save-status');
+  function setStatus(kind, message) {
+    statusEl.classList.toggle('is-saving', kind === 'saving');
+    statusEl.classList.toggle('is-error', kind === 'error');
+    statusEl.textContent = message || ({ saving: 'Saving…', saved: 'Saved', idle: 'Autosave on' })[kind] || '';
+  }
+
+  function scheduleSave() {
+    dirty = true;
+    if (storageOk) setStatus('saving');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 300);
+  }
+
+  function flush() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!dirty) return;
+    const json = JSON.stringify(state);
+    updateStorageMeter(json.length);
+    if (!storageOk) {
+      setStatus('error', 'Not saving: this browser blocks storage for local files');
+      return;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, json);
+      lastSavedJson = json;
+      dirty = false;
+      setStatus('saved');
+    } catch (e) {
+      const full = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
+      setStatus('error', full ? 'Not saved: storage is full' : 'Not saved');
+      showToast(full
+        ? 'Browser storage is full, so the last change wasn’t saved. Remove a few portraits or export a backup.'
+        : 'The last change couldn’t be saved to browser storage.');
+    }
+  }
+
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('beforeunload', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+  // Keep several open tabs in sync.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORAGE_KEY || e.newValue == null || e.newValue === lastSavedJson) return;
+    try {
+      state = normalize(JSON.parse(e.newValue));
+      lastSavedJson = e.newValue;
+      dirty = false;
+      questList.reset();
+      ideaList.reset();
+      renderAll();
+      showToast('Updated with changes from another tab.');
+    } catch (_) { /* ignore */ }
+  });
+
+  function updateStorageMeter(len) {
+    if (len == null) len = JSON.stringify(state).length;
+    const el = $('#storage-meter');
+    el.textContent = `${formatSize(len)} of about 5 MB browser storage used`;
+    el.classList.toggle('is-warning', len > STORAGE_BUDGET * 0.8);
+  }
+
+  /* ======================================================================
+     Toast + confirm dialog
+     ====================================================================== */
+  const toast = $('#toast');
+  let toastTimer = null;
+  function hideToast() {
+    toast.classList.remove('is-visible');
+    clearTimeout(toastTimer);
+  }
+  function showToast(message, opts = {}) {
+    $('.toast-msg', toast).textContent = message;
+    const btn = $('.toast-action', toast);
+    if (opts.actionLabel) {
+      btn.hidden = false;
+      btn.textContent = opts.actionLabel;
+      btn.onclick = () => { hideToast(); opts.onAction(); };
+    } else {
+      btn.hidden = true;
+      btn.onclick = null;
+    }
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, opts.actionLabel ? 7000 : 4000);
+  }
+
+  const dialog = $('#confirm-dialog');
+  function confirmAction({ title = 'Are you sure?', message, confirmLabel = 'Delete' }) {
+    if (typeof dialog.showModal !== 'function') {
+      return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+    }
+    $('#confirm-title').textContent = title;
+    $('#confirm-message').textContent = message;
+    $('#confirm-ok').textContent = confirmLabel;
+    dialog.returnValue = '';
+    return new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+      dialog.showModal();
+      $('#confirm-cancel').focus();
+    });
+  }
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close('cancel'); });
+
+  // Shared "Are you sure?" delete flow for NPCs, factions, locations and sessions.
+  async function removeWithConfirm({ listKey, item, el, message, confirmLabel, deletedLabel, container, itemSelector, focusSelector, fallback, after }) {
+    const ok = await confirmAction({ message, confirmLabel });
+    if (!ok) return;
+    const list = state[listKey];
+    const idx = list.indexOf(item);
+    if (idx >= 0) list.splice(idx, 1);
+    el.remove();
+    scheduleSave();
+    if (after) after();
+    updateGlance();
+    showToast(deletedLabel);
+    const visible = $$(itemSelector, container).filter(x => !x.hidden);
+    const next = visible[Math.min(Math.max(idx, 0), visible.length - 1)];
+    const target = next ? $(focusSelector, next) : fallback;
+    if (target) target.focus();
+  }
+
+  // Search box that filters cards or rows by name and notes, and the optional "condense to 6".
+  function createFilter({ wrap, input, container, selector, list, minItems, noMatch, noun, condensePref, condenseToggle, more }) {
+    const condensed = () => !!(condensePref && state.prefs[condensePref]);
+    function apply() {
+      const q = input.value.trim().toLowerCase();
+      const limit = !q && condensed() ? CONDENSED_COUNT : Infinity;
+      let matched = 0, shown = 0;
+      $$(selector, container).forEach(el => {
+        const item = list().find(x => x.id === el.dataset.id);
+        const match = !q || (item && (item.name.toLowerCase().includes(q) || item.notes.toLowerCase().includes(q)));
+        if (match) matched++;
+        const visible = match && matched <= limit;
+        el.hidden = !visible;
+        if (visible) shown++;
+      });
+      noMatch.hidden = !(q && matched === 0 && list().length);
+      noMatch.textContent = `No ${noun} match \u201c${input.value.trim()}\u201d.`;
+      if (more) {
+        more.hidden = shown >= matched;
+        $('.more-text', more).textContent = `Showing ${shown} of ${matched} ${noun}.`;
+      }
+    }
+    function sync() {
+      wrap.hidden = list().length < minItems;
+      if (wrap.hidden && input.value) input.value = '';
+      if (condenseToggle) condenseToggle.checked = condensed();
+    }
+    function clear() {
+      if (input.value) { input.value = ''; apply(); }
+    }
+    input.addEventListener('input', apply);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && input.value) { input.value = ''; apply(); } });
+    if (condenseToggle) {
+      condenseToggle.addEventListener('change', () => {
+        state.prefs[condensePref] = condenseToggle.checked;
+        scheduleSave();
+        apply();
+      });
+      $('.more-all', more).addEventListener('click', () => {
+        state.prefs[condensePref] = false;
+        condenseToggle.checked = false;
+        scheduleSave();
+        apply();
+      });
+    }
+    return { apply, sync, clear };
+  }
+
+  function revealNew(el, focusEl) {
+    el.classList.add('is-new');
+    el.addEventListener('animationend', () => el.classList.remove('is-new'), { once: true });
+    if (focusEl) focusEl.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+  }
+
+  /* ======================================================================
+     Images: downscaled before storing so browser storage doesn't fill up
+     ====================================================================== */
+  function readAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function imageToDataURL(file, maxPx) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error('decode'));
+        i.src = url;
+      });
+      let w = img.naturalWidth || maxPx, h = img.naturalHeight || maxPx;
+      const scale = Math.min(1, maxPx / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#1c1b1e';           // backdrop for transparent PNGs
+      ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
+      try {
+        return canvas.toDataURL('image/jpeg', 0.86);
+      } catch (e) {
+        // Some browsers refuse canvas export for local files; fall back to the original if it's small.
+        if (file.size <= 1.5 * 1024 * 1024) return await readAsDataURL(file);
+        throw e;
+      }
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function bindPortrait(root, { getSrc, setSrc, maxPx, describe }) {
+    const frame = $('.portrait-frame', root);
+    const input = $('.portrait-input', root);
+    const img = $('.portrait-img', root);
+    const removeBtn = $('.portrait-remove', root);
+
+    function paint() {
+      const src = getSrc();
+      root.classList.toggle('has-image', !!src);
+      if (src) img.src = src; else img.removeAttribute('src');
+      removeBtn.hidden = !src;
+      const who = describe();
+      frame.setAttribute('aria-label', `${src ? 'Change' : 'Upload'} portrait for ${who}`);
+      removeBtn.setAttribute('aria-label', `Remove portrait for ${who}`);
+    }
+
+    async function accept(file) {
+      if (!file) return;
+      if (!/^image\//.test(file.type)) {
+        showToast('That file isn’t an image. Choose a JPG, PNG, WebP or GIF.');
+        return;
+      }
+      root.classList.add('is-loading');
+      try {
+        setSrc(await imageToDataURL(file, maxPx));
+        paint();
+        scheduleSave();
+      } catch (e) {
+        showToast('That image couldn’t be read. Try a different file.');
+      } finally {
+        root.classList.remove('is-loading');
+        input.value = '';
+      }
+    }
+
+    frame.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => accept(input.files && input.files[0]));
+    removeBtn.addEventListener('click', () => {
+      const previous = getSrc();
+      setSrc(null);
+      paint();
+      scheduleSave();
+      frame.focus();
+      showToast('Portrait removed.', { actionLabel: 'Undo', onAction: () => { setSrc(previous); paint(); scheduleSave(); } });
+    });
+    frame.addEventListener('dragenter', (e) => { e.preventDefault(); root.classList.add('is-drop'); });
+    frame.addEventListener('dragover', (e) => { e.preventDefault(); root.classList.add('is-drop'); });
+    frame.addEventListener('dragleave', () => root.classList.remove('is-drop'));
+    frame.addEventListener('drop', (e) => {
+      e.preventDefault();
+      root.classList.remove('is-drop');
+      accept(e.dataTransfer && e.dataTransfer.files[0]);
+    });
+
+    paint();
+    return { paint };
+  }
+
+  // Stop a stray dropped file from navigating away from the page.
+  const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
+
+  /* ======================================================================
+     Hero profile
+     ====================================================================== */
+  const heroName = $('#hero-name');
+  const heroLevel = $('#hero-level');
+  const heroPortrait = bindPortrait($('#hero-portrait'), {
+    getSrc: () => state.hero.portrait,
+    setSrc: (v) => { state.hero.portrait = v; },
+    maxPx: HERO_MAX_PX,
+    describe: () => state.hero.name.trim() || 'your hero',
+  });
+
+  heroName.addEventListener('input', () => {
+    state.hero.name = heroName.value;
+    heroPortrait.paint();
+    scheduleSave();
+  });
+
+  function setHeroLevel(n) {
+    state.hero.level = n;
+    if (state.hero.classes.length === 1) state.hero.classes[0].level = n;
+    updateClassSummary();
+    scheduleSave();
+  }
+  heroLevel.addEventListener('input', () => {
+    const n = parseInt(heroLevel.value, 10);
+    if (n >= 1 && n <= 20) setHeroLevel(n);
+  });
+  heroLevel.addEventListener('change', () => {
+    const n = clampInt(heroLevel.value, 1, 20, state.hero.level);
+    heroLevel.value = n;
+    if (n !== state.hero.level) setHeroLevel(n);
+  });
+
+  function classDisplayName(c) {
+    if (c.name === CUSTOM) return c.custom.trim() || 'Homebrew';
+    return c.name;
+  }
+
+  function updateClassSummary() {
+    const cls = state.hero.classes;
+    const summary = $('#class-summary');
+    const warning = $('#class-warning');
+    if (cls.length < 2) {
+      summary.hidden = true;
+      warning.hidden = true;
+      return;
+    }
+    const named = cls.filter(c => c.name);
+    summary.hidden = named.length === 0;
+    summary.textContent = named.map(c => `${classDisplayName(c)} ${c.level}`).join(' / ');
+    const total = cls.reduce((s, c) => s + c.level, 0);
+    warning.hidden = total === state.hero.level;
+    warning.textContent = `Class levels add up to ${total}, but your character level is ${state.hero.level}.`;
+  }
+
+  function refreshClassOptions() {
+    const used = state.hero.classes.map(c => c.name);
+    $$('#class-rows .class-row').forEach((row, i) => {
+      $$('option', $('.class-select', row)).forEach(o => {
+        o.disabled = !!o.value && o.value !== CUSTOM && used.some((u, j) => j !== i && u === o.value);
+      });
+    });
+  }
+
+  function createClassRow(c, i, multi) {
+    const row = tpl('class-row-template');
+    const select = $('.class-select', row);
+    const level = $('.class-level', row);
+    const levelWrap = $('.class-level-wrap', row);
+    const remove = $('.class-remove', row);
+    const custom = $('.class-custom', row);
+
+    select.append(new Option(i === 0 ? 'Choose a class' : 'Choose a class to multiclass', ''));
+    CLASSES.forEach(n => select.append(new Option(n, n)));
+    select.append(new Option('Other / homebrew…', CUSTOM));
+    select.value = c.name;
+    select.setAttribute('aria-label', multi ? `Class ${i + 1}` : 'Class');
+
+    custom.value = c.custom;
+    custom.hidden = c.name !== CUSTOM;
+    level.value = c.level;
+    level.setAttribute('aria-label', `Levels in class ${i + 1}`);
+    levelWrap.hidden = !multi;
+    remove.hidden = !multi;
+    remove.setAttribute('aria-label', `Remove class ${i + 1}`);
+
+    select.addEventListener('change', () => {
+      c.name = select.value;
+      custom.hidden = c.name !== CUSTOM;
+      if (!custom.hidden) custom.focus();
+      refreshClassOptions();
+      updateClassSummary();
+      scheduleSave();
+    });
+    custom.addEventListener('input', () => {
+      c.custom = custom.value;
+      updateClassSummary();
+      scheduleSave();
+    });
+    level.addEventListener('input', () => {
+      const n = parseInt(level.value, 10);
+      if (n >= 1 && n <= 20) { c.level = n; updateClassSummary(); scheduleSave(); }
+    });
+    level.addEventListener('change', () => {
+      c.level = clampInt(level.value, 1, 20, c.level);
+      level.value = c.level;
+      updateClassSummary();
+      scheduleSave();
+    });
+    remove.addEventListener('click', () => {
+      const idx = state.hero.classes.indexOf(c);
+      if (idx < 0) return;
+      state.hero.classes.splice(idx, 1);
+      if (state.hero.classes.length === 1) state.hero.classes[0].level = state.hero.level;
+      renderClasses();
+      scheduleSave();
+      const rows = $$('#class-rows .class-select');
+      (rows[Math.max(0, idx - 1)] || $('#add-class')).focus();
+    });
+    return row;
+  }
+
+  function renderClasses() {
+    const multi = state.hero.classes.length > 1;
+    $('#classes').classList.toggle('is-multi', multi);
+    $('#class-rows').replaceChildren(...state.hero.classes.map((c, i) => createClassRow(c, i, multi)));
+    $('#add-class').hidden = state.hero.classes.length >= MAX_CLASSES;
+    refreshClassOptions();
+    updateClassSummary();
+  }
+
+  $('#add-class').addEventListener('click', () => {
+    const cls = state.hero.classes;
+    if (cls.length >= MAX_CLASSES) return;
+    // First multiclass: split the current level so the totals still add up.
+    if (cls.length === 1 && state.hero.level > 1) cls[0].level = state.hero.level - 1;
+    cls.push({ name: '', custom: '', level: 1 });
+    renderClasses();
+    scheduleSave();
+    const selects = $$('#class-rows .class-select');
+    selects[selects.length - 1].focus();
+  });
+
+  function renderHero() {
+    heroName.value = state.hero.name;
+    heroLevel.value = state.hero.level;
+    heroPortrait.paint();
+    renderClasses();
+  }
+
+  function relationBuckets(list) {
+    let ally = 0, neutral = 0, hostile = 0;
+    list.forEach(x => {
+      if (x.relation >= ALLY_MIN) ally++;
+      else if (x.relation <= ENEMY_MAX) hostile++;
+      else neutral++;
+    });
+    return [ally, neutral, hostile];
+  }
+
+  function daysSince(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const now = new Date();
+    return Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 86400000);
+  }
+
+  function sinceText(days) {
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 14) return `${days} days ago`;
+    if (days < 60) return `${Math.round(days / 7)} weeks ago`;
+    if (days < 730) return `${Math.round(days / 30.44)} months ago`;
+    return `${Math.round(days / 365.25)} years ago`;
+  }
+
+  function updateGlance() {
+    const set = (id, v) => { $('#' + id).textContent = v; };
+    set('glance-quests', state.quests.filter(q => !q.done).length);
+    set('glance-sessions', state.sessions.length);
+
+    // Last session = most recent date that isn't in the future.
+    const now = today();
+    const played = state.sessions.map(x => x.date).filter(d => d <= now).sort();
+    const last = $('#glance-last');
+    if (played.length) {
+      const latest = played[played.length - 1];
+      last.textContent = sinceText(daysSince(latest));
+      last.title = formatDate(latest);
+      last.classList.remove('is-muted');
+    } else {
+      last.textContent = 'None yet';
+      last.removeAttribute('title');
+      last.classList.add('is-muted');
+    }
+
+    const [na, nn, nh] = relationBuckets(state.npcs);
+    const [fa, fn, fh] = relationBuckets(state.factions);
+    set('glance-npc-ally', na); set('glance-npc-neutral', nn); set('glance-npc-hostile', nh);
+    set('glance-faction-ally', fa); set('glance-faction-neutral', fn); set('glance-faction-hostile', fh);
+  }
+
+  /* ======================================================================
+     Relationship meter (shared by NPCs and factions)
+     ====================================================================== */
+  function mountRelation(card, item, idBase, isRomance) {
+    const block = tpl('relation-template');
+    $('.relation-slot', card).replaceWith(block);
+    const range = $('.relation-range', block);
+    const label = $('.disposition-label', card);
+    const value = $('.disposition-value', card);
+    range.id = idBase + '-relation';
+    $('.relation-label', block).htmlFor = range.id;
+    range.value = item.relation;
+
+    function paint() {
+      const v = item.relation;
+      const tier = tierFor(v, isRomance && isRomance());
+      card.style.setProperty('--tier', relationColor(v));
+      label.textContent = tier;
+      value.textContent = formatRelation(v);
+      range.setAttribute('aria-valuetext', `${tier}, ${formatRelation(v)}`);
+    }
+    range.addEventListener('input', () => {
+      item.relation = Number(range.value);
+      paint();
+      updateGlance();
+      scheduleSave();
+    });
+    paint();
+    return { paint };
+  }
+
+  function bindNameAndNotes(card, item, idBase, onName) {
+    const name = $('.rel-name', card);
+    const notes = $('.rel-notes', card);
+    notes.id = idBase + '-notes';
+    $('.notes-label', card).htmlFor = notes.id;
+    name.value = item.name;
+    notes.value = item.notes;
+    name.addEventListener('input', () => { item.name = name.value; if (onName) onName(); scheduleSave(); });
+    notes.addEventListener('input', () => { item.notes = notes.value; scheduleSave(); });
+  }
+
+  /* ======================================================================
+     NPCs & characters
+     ====================================================================== */
+  const npcGrid = $('#npc-grid');
+  const npcFilter = createFilter({
+    wrap: $('#npc-search-wrap'), input: $('#npc-search'), container: npcGrid, selector: '.npc-card',
+    list: () => state.npcs, minItems: 2, noMatch: $('#npc-no-match'), noun: 'characters',
+    condensePref: 'npcCondensed', condenseToggle: $('#npc-condense'), more: $('#npc-more'),
+  });
+
+  // Party members always come first; everyone else keeps their order (newest first).
+  const npcOrder = () => state.npcs.filter(n => n.party).concat(state.npcs.filter(n => !n.party));
+
+  function createNpcCard(npc) {
+    const card = tpl('npc-template');
+    card.dataset.id = npc.id;
+    const base = 'npc-' + npc.id;
+    const who = () => npc.name.trim() || 'unnamed character';
+
+    const portrait = bindPortrait($('.portrait', card), {
+      getSrc: () => npc.portrait,
+      setSrc: (v) => { npc.portrait = v; },
+      maxPx: NPC_MAX_PX,
+      describe: who,
+    });
+    bindNameAndNotes(card, npc, base, () => portrait.paint());
+    const relation = mountRelation(card, npc, base, () => npc.romance);
+
+    const party = $('.party-check', card);
+    const romance = $('.romance-check', card);
+    party.checked = npc.party;
+    romance.checked = npc.romance;
+    card.classList.toggle('is-party', npc.party);
+    card.classList.toggle('is-romance', npc.romance);
+
+    romance.addEventListener('change', () => {
+      npc.romance = romance.checked;
+      card.classList.toggle('is-romance', npc.romance);
+      relation.paint();                 // switch to the romantic stage names
+      scheduleSave();
+    });
+    party.addEventListener('change', () => {
+      npc.party = party.checked;
+      scheduleSave();
+      renderNpcs();                     // party members move to the front
+      const again = $(`${byId(npc.id)} .party-check`, npcGrid);
+      if (again && !again.closest('.npc-card').hidden) again.focus();
+    });
+
+    const del = $('.rel-delete', card);
+    del.setAttribute('aria-label', 'Delete character');
+    del.addEventListener('click', () => {
+      const name = npc.name.trim();
+      removeWithConfirm({
+        listKey: 'npcs', item: npc, el: card,
+        message: `${name || 'This unnamed character'} will be deleted along with their portrait, relationship and notes. This can’t be undone.`,
+        confirmLabel: 'Delete character',
+        deletedLabel: `${name || 'Character'} deleted.`,
+        container: npcGrid, itemSelector: '.npc-card', focusSelector: '.rel-name', fallback: $('#add-npc'),
+        after: () => { updateNpcMeta(); npcFilter.apply(); },
+      });
+    });
+    return card;
+  }
+
+  function updateNpcMeta() {
+    const n = state.npcs.length;
+    $('#npc-count').textContent = n ? String(n) : '';
+    $('#npc-empty').hidden = n > 0;
+    $('#npc-condense-wrap').hidden = n === 0;
+    npcFilter.sync();
+  }
+
+  function renderNpcs() {
+    npcGrid.replaceChildren(...npcOrder().map(createNpcCard));
+    updateNpcMeta();
+    npcFilter.apply();
+  }
+
+  $('#add-npc').addEventListener('click', () => {
+    const npc = { id: uid(), name: '', portrait: null, relation: 0, party: false, romance: false, notes: '' };
+    state.npcs.unshift(npc);
+    scheduleSave();
+    npcFilter.clear();
+    renderNpcs();
+    updateGlance();
+    const card = $(byId(npc.id), npcGrid);
+    card.hidden = false;                // always show the new card, even when condensed
+    revealNew(card, $('.rel-name', card));
+  });
+
+  /* ======================================================================
+     Factions
+     ====================================================================== */
+  const factionGrid = $('#faction-grid');
+
+  function createFactionCard(faction) {
+    const card = tpl('faction-template');
+    card.dataset.id = faction.id;
+    const base = 'faction-' + faction.id;
+    bindNameAndNotes(card, faction, base);
+    mountRelation(card, faction, base);
+    const del = $('.rel-delete', card);
+    del.setAttribute('aria-label', 'Delete faction');
+    del.addEventListener('click', () => {
+      const name = faction.name.trim();
+      removeWithConfirm({
+        listKey: 'factions', item: faction, el: card,
+        message: `${name || 'This unnamed faction'} will be deleted along with its relationship and notes. This can’t be undone.`,
+        confirmLabel: 'Delete faction',
+        deletedLabel: `${name || 'Faction'} deleted.`,
+        container: factionGrid, itemSelector: '.faction-card', focusSelector: '.rel-name', fallback: $('#add-faction'),
+        after: updateFactionMeta,
+      });
+    });
+    return card;
+  }
+
+  function updateFactionMeta() {
+    const n = state.factions.length;
+    $('#faction-count').textContent = n ? String(n) : '';
+    $('#faction-empty').hidden = n > 0;
+  }
+
+  function renderFactions() {
+    factionGrid.replaceChildren(...state.factions.map(createFactionCard));
+    updateFactionMeta();
+  }
+
+  $('#add-faction').addEventListener('click', () => {
+    const faction = { id: uid(), name: '', relation: 0, notes: '' };
+    state.factions.unshift(faction);
+    scheduleSave();
+    const card = createFactionCard(faction);
+    factionGrid.prepend(card);
+    updateFactionMeta();
+    updateGlance();
+    revealNew(card, $('.rel-name', card));
+  });
+
+  /* ======================================================================
+     Locations
+     ====================================================================== */
+  const locationList = $('#location-list');
+  const locationFilter = createFilter({
+    wrap: $('#location-search-wrap'), input: $('#location-search'), container: locationList, selector: '.location',
+    list: () => state.locations, minItems: 4, noMatch: $('#location-no-match'), noun: 'locations',
+    condensePref: 'locationsCondensed', condenseToggle: $('#location-condense'), more: $('#location-more'),
+  });
+
+  // Pinned locations always come first.
+  const locationOrder = () => state.locations.filter(l => l.pinned).concat(state.locations.filter(l => !l.pinned));
+
+  function createLocationItem(loc) {
+    const li = tpl('location-template');
+    li.dataset.id = loc.id;
+    const base = 'location-' + loc.id;
+    const toggle = $('.fold-toggle', li);
+    const name = $('.location-name', li);
+    const body = $('.fold-body', li);
+    const notes = $('.location-notes', li);
+    const preview = $('.fold-preview', li);
+    const pin = $('.pin-check', li);
+    body.id = base + '-body';
+    toggle.setAttribute('aria-controls', body.id);
+    notes.id = base + '-notes';
+    $('.notes-label', li).htmlFor = notes.id;
+    name.value = loc.name;
+    notes.value = loc.notes;
+    pin.checked = loc.pinned;
+    li.classList.toggle('is-pinned', loc.pinned);
+    $('.toggle-pin', li).title = loc.pinned ? 'Unpin' : 'Pin to top';
+
+    function paint() {
+      li.classList.toggle('is-open', loc.open);
+      body.hidden = !loc.open;
+      toggle.setAttribute('aria-expanded', String(loc.open));
+      toggle.setAttribute('aria-label', `${loc.open ? 'Hide' : 'Show'} notes for ${loc.name.trim() || 'this location'}`);
+      const first = firstLine(loc.notes);
+      preview.textContent = first;
+      preview.hidden = loc.open || !first;
+    }
+    function setOpen(open, focusNotes) {
+      loc.open = open;
+      paint();
+      scheduleSave();
+      if (open && focusNotes) notes.focus();
+    }
+
+    toggle.addEventListener('click', () => setOpen(!loc.open, false));
+    preview.addEventListener('click', () => setOpen(true, true));
+    name.addEventListener('input', () => { loc.name = name.value; paint(); scheduleSave(); });
+    name.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); setOpen(true, true); }
+    });
+    notes.addEventListener('input', () => { loc.notes = notes.value; scheduleSave(); });
+    pin.addEventListener('change', () => {
+      loc.pinned = pin.checked;
+      scheduleSave();
+      renderLocations();                // pinned locations move to the top
+      const again = $(`${byId(loc.id)} .pin-check`, locationList);
+      if (again && !again.closest('.location').hidden) again.focus();
+    });
+    const del = $('.location-delete', li);
+    del.setAttribute('aria-label', 'Delete location');
+    del.addEventListener('click', () => {
+      const label = loc.name.trim();
+      removeWithConfirm({
+        listKey: 'locations', item: loc, el: li,
+        message: `${label || 'This unnamed location'} and its notes will be deleted. This can’t be undone.`,
+        confirmLabel: 'Delete location',
+        deletedLabel: `${label || 'Location'} deleted.`,
+        container: locationList, itemSelector: '.location', focusSelector: '.location-name', fallback: $('#add-location'),
+        after: () => { updateLocationMeta(); locationFilter.apply(); },
+      });
+    });
+
+    paint();
+    return li;
+  }
+
+  function updateLocationMeta() {
+    const n = state.locations.length;
+    $('#location-count').textContent = n ? String(n) : '';
+    $('#location-empty').hidden = n > 0;
+    $('#location-tools').hidden = n === 0;
+    locationFilter.sync();
+  }
+
+  function renderLocations() {
+    locationList.replaceChildren(...locationOrder().map(createLocationItem));
+    updateLocationMeta();
+    locationFilter.apply();
+  }
+
+  $('#add-location').addEventListener('click', () => {
+    const loc = { id: uid(), name: '', notes: '', open: true, pinned: false };
+    state.locations.unshift(loc);
+    scheduleSave();
+    locationFilter.clear();
+    renderLocations();
+    const li = $(byId(loc.id), locationList);
+    li.hidden = false;                  // always show the new row, even when condensed
+    li.scrollIntoView({ block: 'nearest' });
+    revealNew(li, $('.location-name', li));
+  });
+
+  /* ======================================================================
+     Session log
+     ====================================================================== */
+  const sessionList = $('#session-list');
+  const sessionForm = $('#session-form');
+  const sessionNewTitle = $('#session-new-title');
+  const sessionNewDate = $('#session-new-date');
+
+  // Sessions are numbered in the order they were played and listed newest first.
+  function orderedSessions() {
+    const asc = state.sessions.slice().sort((a, b) =>
+      a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt);
+    const numbers = new Map(asc.map((s, i) => [s.id, i + 1]));
+    return { list: asc.reverse(), numbers };
+  }
+
+  function createSessionItem(s, number) {
+    const li = tpl('session-template');
+    li.dataset.id = s.id;
+    const base = 'session-' + s.id;
+    const toggle = $('.session-toggle', li);
+    const body = $('.fold-body', li);
+    const preview = $('.fold-preview', li);
+    const titleEl = $('.session-title', li);
+    const dateEl = $('.session-date', li);
+    const titleInput = $('.session-title-input', li);
+    const dateInput = $('.session-date-input', li);
+    const log = $('.session-log', li);
+
+    body.id = base + '-body';
+    toggle.setAttribute('aria-controls', body.id);
+    titleInput.id = base + '-title';
+    $('.title-label', li).htmlFor = titleInput.id;
+    dateInput.id = base + '-date';
+    $('.date-label', li).htmlFor = dateInput.id;
+    log.id = base + '-log';
+    $('.log-label', li).htmlFor = log.id;
+
+    $('.session-num', li).textContent = number;
+    $('.session-num', li).setAttribute('aria-label', `Session ${number}`);
+    titleInput.value = s.title;
+    dateInput.value = s.date;
+    log.value = s.log;
+
+    function paintHead() {
+      const t = s.title.trim();
+      titleEl.textContent = t || 'Untitled session';
+      titleEl.classList.toggle('is-placeholder', !t);
+      dateEl.textContent = formatDate(s.date);
+      dateEl.dateTime = s.date;
+    }
+    function paintOpen() {
+      li.classList.toggle('is-open', s.open);
+      body.hidden = !s.open;
+      toggle.setAttribute('aria-expanded', String(s.open));
+      const first = firstLine(s.log);
+      preview.textContent = first;
+      preview.hidden = s.open || !first;
+    }
+
+    toggle.addEventListener('click', () => {
+      s.open = !s.open;
+      paintOpen();
+      updateSessionMeta();
+      scheduleSave();
+    });
+    preview.addEventListener('click', () => {
+      s.open = true;
+      paintOpen();
+      updateSessionMeta();
+      scheduleSave();
+      log.focus();
+    });
+    titleInput.addEventListener('input', () => { s.title = titleInput.value; paintHead(); scheduleSave(); });
+    dateInput.addEventListener('change', () => {
+      if (!isDate(dateInput.value)) { dateInput.value = s.date; return; }
+      if (dateInput.value === s.date) return;
+      s.date = dateInput.value;
+      scheduleSave();
+      renderSessions();             // re-sort and renumber
+      const again = $(`${byId(s.id)} .session-date-input`, sessionList);
+      if (again) again.focus();
+    });
+    log.addEventListener('input', () => { s.log = log.value; scheduleSave(); });
+
+    const del = $('.session-delete', li);
+    del.setAttribute('aria-label', `Delete session ${number}`);
+    del.addEventListener('click', () => {
+      const t = s.title.trim();
+      removeWithConfirm({
+        listKey: 'sessions', item: s, el: li,
+        message: `Session ${number}${t ? ' (' + t + ')' : ''} and its log will be deleted. This can’t be undone.`,
+        confirmLabel: 'Delete session',
+        deletedLabel: `Session ${number} deleted.`,
+        container: sessionList, itemSelector: '.session', focusSelector: '.session-toggle', fallback: sessionNewTitle,
+        after: renderSessions,
+      });
+    });
+
+    paintHead();
+    paintOpen();
+    return li;
+  }
+
+  function updateSessionMeta() {
+    const n = state.sessions.length;
+    $('#session-count').textContent = n ? String(n) : '';
+    $('#session-empty').hidden = n > 0;
+    const btn = $('#sessions-collapse');
+    btn.hidden = n === 0;
+    btn.textContent = state.sessions.some(s => s.open) ? 'Collapse all' : 'Expand all';
+  }
+
+  function renderSessions() {
+    const { list, numbers } = orderedSessions();
+    sessionList.replaceChildren(...list.map(s => createSessionItem(s, numbers.get(s.id))));
+    updateSessionMeta();
+    updateGlance();
+  }
+
+  $('#sessions-collapse').addEventListener('click', () => {
+    const open = !state.sessions.some(s => s.open);
+    state.sessions.forEach(s => { s.open = open; });
+    scheduleSave();
+    renderSessions();
+    $('#sessions-collapse').focus();
+  });
+
+  sessionForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = {
+      id: uid(),
+      title: sessionNewTitle.value.trim(),
+      date: isDate(sessionNewDate.value) ? sessionNewDate.value : today(),
+      log: '',
+      open: true,
+      createdAt: Date.now(),
+    };
+    state.sessions.push(s);
+    sessionNewTitle.value = '';
+    sessionNewDate.value = today();
+    scheduleSave();
+    renderSessions();
+    updateGlance();
+    const li = $(byId(s.id), sessionList);
+    if (li) revealNew(li, $('.session-log', li));
+  });
+
+  /* ======================================================================
+     Checklists: the quest board and the idea box share this
+     ====================================================================== */
+  function createChecklist(cfg) {
+    let editing = null; // item being edited: { id, text, type }
+    const typeOf = (v) => cfg.types.find(t => t.value === v) || cfg.types[cfg.types.length - 1];
+
+    function focusIn(id, selector) {
+      const li = $(byId(id), cfg.board);
+      const el = li && $(selector, li);
+      if (el) el.focus();
+    }
+
+    function autoGrow(ta) {
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 2 + 'px';
+    }
+
+    function createItem(item) {
+      if (editing && editing.id === item.id) return createEditor(item);
+      const li = tpl('check-item-template');
+      li.dataset.id = item.id;
+      li.classList.add(cfg.itemClass);
+      li.classList.toggle('is-done', item.done);
+      const check = $('.item-check', li);
+      const text = $('.item-text', li);
+      const tag = $('.item-tag', li);
+      const edit = $('.item-edit', li);
+      const del = $('.item-delete', li);
+      check.checked = item.done;
+      check.setAttribute('aria-label', `${cfg.checkLabel}: ${item.text}`);
+      $('.item-label', li).textContent = item.text;
+      if (cfg.showTag) {
+        const t = typeOf(item.type);
+        tag.hidden = false;
+        tag.textContent = t.short;
+        tag.title = t.label;
+      }
+      text.title = 'Double-click to edit';
+      edit.title = cfg.editTitle;
+      edit.setAttribute('aria-label', `${cfg.editTitle}: ${item.text}`);
+      del.title = cfg.deleteTitle;
+      del.setAttribute('aria-label', `${cfg.deleteTitle}: ${item.text}`);
+
+      check.addEventListener('change', () => {
+        item.done = check.checked;
+        scheduleSave();
+        render();
+        focusIn(item.id, '.item-check');
+      });
+      edit.addEventListener('click', () => startEdit(item));
+      text.addEventListener('dblclick', () => startEdit(item));
+      del.addEventListener('click', () => remove(item));
+      return li;
+    }
+
+    function createEditor(item) {
+      const li = document.createElement('li');
+      li.className = `check-item ${cfg.itemClass} is-editing`;
+      li.dataset.id = item.id;
+
+      const form = document.createElement('form');
+      form.className = 'item-editor';
+      form.noValidate = true;
+
+      const ta = document.createElement('textarea');
+      ta.className = 'input';
+      ta.rows = 2;
+      ta.maxLength = 500;
+      ta.value = editing.text;
+      ta.setAttribute('aria-label', cfg.textLabel);
+
+      const row = document.createElement('div');
+      row.className = 'item-editor-row';
+
+      const select = document.createElement('select');
+      select.className = 'input select';
+      select.setAttribute('aria-label', cfg.typeLabel);
+      cfg.types.forEach(t => select.append(new Option(t.label, t.value)));
+      select.value = editing.type;
+
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn btn-ghost';
+      cancel.textContent = 'Cancel';
+
+      const save = document.createElement('button');
+      save.type = 'submit';
+      save.className = 'btn btn-primary';
+      save.textContent = 'Save';
+
+      row.append(select, cancel, save);
+      form.append(ta, row);
+      li.append(form);
+
+      ta.addEventListener('input', () => {
+        editing.text = ta.value;
+        ta.removeAttribute('aria-invalid');
+        autoGrow(ta);
+      });
+      select.addEventListener('change', () => { editing.type = select.value; });
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (form.requestSubmit) form.requestSubmit(); else save.click();
+        }
+      });
+      form.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
+      });
+      cancel.addEventListener('click', cancelEdit);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = ta.value.trim();
+        if (!text) { ta.setAttribute('aria-invalid', 'true'); ta.focus(); return; }
+        item.text = text;
+        item.type = typeOf(select.value).value;
+        editing = null;
+        scheduleSave();
+        render();
+        focusIn(item.id, '.item-edit');
+      });
+
+      requestAnimationFrame(() => autoGrow(ta));
+      return li;
+    }
+
+    function startEdit(item) {
+      editing = { id: item.id, text: item.text, type: item.type };
+      render();
+      const ta = $(`${byId(item.id)} textarea`, cfg.board);
+      if (ta) {
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    }
+
+    function cancelEdit() {
+      const id = editing && editing.id;
+      editing = null;
+      render();
+      if (id) focusIn(id, '.item-edit');
+    }
+
+    function remove(item) {
+      const list = state[cfg.key];
+      const index = list.indexOf(item);
+      if (index < 0) return;
+      list.splice(index, 1);
+      if (editing && editing.id === item.id) editing = null;
+      scheduleSave();
+      render();
+      cfg.textInput.focus();
+      showToast(cfg.deletedMessage, {
+        actionLabel: 'Undo',
+        onAction: () => {
+          const now = state[cfg.key];
+          now.splice(Math.min(index, now.length), 0, item);
+          scheduleSave();
+          render();
+        },
+      });
+    }
+
+    function render() {
+      const items = state[cfg.key];
+      const hide = state.prefs[cfg.hidePref];
+      const any = items.length > 0;
+      cfg.hideInput.checked = hide;
+      cfg.empty.hidden = any;
+      cfg.board.hidden = !any;
+      cfg.hideWrap.hidden = !any;
+      if (cfg.countEl) cfg.countEl.textContent = any ? String(items.length) : '';
+
+      cfg.sections.forEach(sec => {
+        const subset = sec.type ? items.filter(i => i.type === sec.type) : items;
+        const done = subset.filter(i => i.done);
+        // Open items first; finished ones sink to the bottom.
+        const ordered = subset.filter(i => !i.done).concat(done);
+        const visible = hide ? ordered.filter(i => !i.done || (editing && editing.id === i.id)) : ordered;
+        sec.list.replaceChildren(...visible.map(createItem));
+        if (sec.count) sec.count.textContent = subset.length ? `${done.length} of ${subset.length} ${cfg.doneWord}` : '';
+        const hiddenCount = subset.length - visible.length;
+        if (!subset.length) {
+          sec.empty.textContent = sec.emptyText;
+          sec.empty.hidden = !sec.emptyText;
+        } else if (hiddenCount > 0) {
+          sec.empty.textContent = `${plural(hiddenCount, cfg.hiddenNoun)} hidden.`;
+          sec.empty.hidden = false;
+        } else {
+          sec.empty.hidden = true;
+        }
+      });
+      updateGlance();
+    }
+
+    cfg.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = cfg.textInput.value.trim();
+      if (!text) {
+        cfg.textInput.setAttribute('aria-invalid', 'true');
+        cfg.error.hidden = false;
+        cfg.textInput.focus();
+        return;
+      }
+      state[cfg.key].push({ id: uid(), text, type: typeOf(cfg.typeSelect.value).value, done: false });
+      cfg.textInput.value = '';
+      scheduleSave();
+      render();
+      cfg.textInput.focus();
+    });
+    cfg.textInput.addEventListener('input', () => {
+      cfg.textInput.removeAttribute('aria-invalid');
+      cfg.error.hidden = true;
+    });
+    cfg.hideInput.addEventListener('change', () => {
+      state.prefs[cfg.hidePref] = cfg.hideInput.checked;
+      scheduleSave();
+      render();
+    });
+
+    return { render, reset() { editing = null; } };
+  }
+
+  const questList = createChecklist({
+    key: 'quests', itemClass: 'quest-item', types: QUEST_TYPES, showTag: false,
+    sections: QUEST_TYPES.map(t => {
+      const group = $(`.quest-group[data-type="${t.value}"]`);
+      return {
+        type: t.value, list: $('.check-list', group), empty: $('.check-empty', group), count: $('.quest-count', group),
+        emptyText: t.value === 'main' ? 'No main goals yet.' : 'No sidequests yet.',
+      };
+    }),
+    form: $('#quest-form'), textInput: $('#quest-text'), typeSelect: $('#quest-type'), error: $('#quest-form-error'),
+    empty: $('#quest-empty'), board: $('#quest-board'),
+    hideWrap: $('#hide-completed-wrap'), hideInput: $('#hide-completed'), hidePref: 'hideCompleted',
+    doneWord: 'done', hiddenNoun: 'completed quest', checkLabel: 'Completed',
+    textLabel: 'Objective', typeLabel: 'Quest type',
+    editTitle: 'Edit quest', deleteTitle: 'Delete quest', deletedMessage: 'Quest deleted.',
+  });
+
+  const ideaList = createChecklist({
+    key: 'ideas', itemClass: 'idea-item', types: IDEA_TYPES, showTag: true,
+    sections: [{ type: null, list: $('#idea-list'), empty: $('#idea-list-empty'), count: null, emptyText: '' }],
+    form: $('#idea-form'), textInput: $('#idea-text'), typeSelect: $('#idea-type'), error: $('#idea-form-error'),
+    empty: $('#idea-empty'), board: $('#idea-board'), countEl: $('#idea-count'),
+    hideWrap: $('#hide-used-wrap'), hideInput: $('#hide-used'), hidePref: 'hideUsedIdeas',
+    doneWord: 'used', hiddenNoun: 'used idea', checkLabel: 'Used',
+    textLabel: 'Idea', typeLabel: 'Idea type',
+    editTitle: 'Edit idea', deleteTitle: 'Delete idea', deletedMessage: 'Idea deleted.',
+  });
+
+  /* ======================================================================
+     Campaign map
+     ====================================================================== */
+  const mapPanel = $('#map-panel');
+  const mapBody = $('#map-body');
+  const mapFrame = $('#map-frame');
+  const mapIframe = $('#map-iframe');
+  const mapToggle = $('#map-toggle');
+  const mapFullscreen = $('#map-fullscreen');
+  const canFullscreen = !!(mapFrame.requestFullscreen || mapFrame.webkitRequestFullscreen);
+  let mapRequested = false;
+
+  function renderMap() {
+    const hidden = state.prefs.mapHidden;
+    mapBody.hidden = hidden;
+    mapPanel.classList.toggle('is-collapsed', hidden);
+    mapToggle.textContent = hidden ? 'Show map' : 'Hide map';
+    mapToggle.setAttribute('aria-expanded', String(!hidden));
+    mapFullscreen.hidden = hidden || !canFullscreen;
+    // Load the map only once it's shown, then keep it loaded so it remembers where you were.
+    if (!hidden && !mapRequested) {
+      mapRequested = true;
+      mapIframe.src = MAP_URL;
+    }
+  }
+
+  mapIframe.addEventListener('load', () => { if (mapRequested) mapFrame.classList.add('is-loaded'); });
+  mapToggle.addEventListener('click', () => {
+    state.prefs.mapHidden = !state.prefs.mapHidden;
+    scheduleSave();
+    renderMap();
+  });
+
+  // The page scrolls past the map until you click into it; moving away hands scrolling back.
+  $('#map-shield').addEventListener('click', () => {
+    mapFrame.classList.add('is-active');
+    mapIframe.focus();
+  });
+  mapFrame.addEventListener('mouseleave', () => mapFrame.classList.remove('is-active'));
+  document.addEventListener('pointerdown', (e) => {
+    if (!mapFrame.contains(e.target)) mapFrame.classList.remove('is-active');
+  });
+
+  function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function toggleFullscreen() {
+    if (isFullscreen()) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      const req = mapFrame.requestFullscreen || mapFrame.webkitRequestFullscreen;
+      const p = req.call(mapFrame);
+      if (p && p.catch) p.catch(() => showToast('Full screen isn’t available here. Try opening the map in a new tab.'));
+    }
+  }
+  mapFullscreen.addEventListener('click', toggleFullscreen);
+  $('#map-exit').addEventListener('click', toggleFullscreen);
+
+  /* ======================================================================
+     Backup export / import
+     ====================================================================== */
+  $('#export-btn').addEventListener('click', () => {
+    flush();
+    const payload = Object.assign({ app: 'campaign-companion', exportedAt: new Date().toISOString() }, state);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const who = state.hero.name.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase();
+    a.href = url;
+    a.download = `campaign-companion${who ? '-' + who : ''}-${today()}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast('Backup exported.');
+  });
+
+  const importInput = $('#import-input');
+  const notABackup = 'That file isn’t a PEG Companion backup. Choose a .json file made with Export backup.';
+  $('#import-btn').addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', async () => {
+    const file = importInput.files && importInput.files[0];
+    importInput.value = '';
+    if (!file) return;
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (e) {
+      showToast(notABackup);
+      return;
+    }
+    if (!data || typeof data !== 'object' || !(data.hero || data.npcs || data.quests || data.ideas || data.sessions)) {
+      showToast(notABackup);
+      return;
+    }
+    const next = normalize(data);
+    const parts = [
+      plural(next.npcs.length, 'character'),
+      plural(next.factions.length, 'faction'),
+      plural(next.locations.length, 'location'),
+      plural(next.quests.length, 'quest'),
+      plural(next.ideas.length, 'idea'),
+      plural(next.sessions.length, 'session'),
+    ];
+    const ok = await confirmAction({
+      title: 'Replace your current data?',
+      message: `The backup has ${listPhrase(parts)}. Everything on this page now will be replaced. Export a backup first if you want to keep it.`,
+      confirmLabel: 'Replace data',
+    });
+    if (!ok) return;
+    state = next;
+    questList.reset();
+    ideaList.reset();
+    dirty = true;
+    renderAll();
+    flush();
+    showToast('Backup imported.');
+  });
+
+  /* ======================================================================
+     Clear all data
+     ====================================================================== */
+  $('#clear-btn').addEventListener('click', async () => {
+    const ok = await confirmAction({
+      title: 'Delete all data?',
+      message: 'This removes your hero, characters, factions, locations, quests, ideas and session log from this browser\u2019s storage. Export a backup first if you want to keep a copy.',
+      confirmLabel: 'Delete everything',
+    });
+    if (!ok) return;
+    flush();
+    const previous = state;
+    // Only this app's keys: every page opened from disk shares the same storage.
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key && key.indexOf('dnd-campaign-companion:') === 0) localStorage.removeItem(key);
+      }
+    } catch (_) { /* ignore */ }
+    clearTimeout(saveTimer);
+    dirty = false;
+    lastSavedJson = null;
+    state = defaultState();
+    questList.reset();
+    ideaList.reset();
+    npcFilter.clear();
+    locationFilter.clear();
+    renderAll();
+    setStatus('idle', 'All data cleared');
+    showToast('All data cleared.', {
+      actionLabel: 'Undo',
+      onAction: () => {
+        state = previous;
+        dirty = true;
+        renderAll();
+        flush();
+        showToast('Your data is back.');
+      },
+    });
+  });
+
+  /* ======================================================================
+     Boot
+     ====================================================================== */
+  function renderAll() {
+    renderHero();
+    questList.render();
+    ideaList.render();
+    renderNpcs();
+    renderFactions();
+    renderSessions();
+    renderLocations();
+    renderMap();
+    updateGlance();
+    updateStorageMeter();
+  }
+
+  sessionNewDate.value = today();
+  renderAll();
+  // "Last session" counts days, so refresh it when you come back to the tab.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updateGlance(); });
+  if (!storageOk) {
+    setStatus('error', 'Not saving: this browser blocks storage for local files');
+    showToast('This browser is blocking local storage for files opened from disk, so changes won’t be kept. Try Chrome, Edge or Firefox.');
+  } else {
+    setStatus('idle');
+    if (startupNotice) showToast(startupNotice);
+  }
+})();
+</script>
+</body>
+</html>
